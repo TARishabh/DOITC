@@ -1,23 +1,211 @@
+from typing import Any
 from django.contrib import admin
-from .models import Question,Answer,Poll,PollOptions,PollAnswer
+from models_app.models import User, Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm
+from django.http import HttpResponse
+import csv
+import pyrebase
+import requests
+import json
+import pdb
+from django.forms.models import inlineformset_factory
+from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
 
 # Register your models here.
-# admin.site.register(User)
+
+config = {
+    'apiKey':str(apiKey),
+    'authDomain': str(authDomain),
+    'projectId': str(projectId),
+    'storageBucket': str(storageBucket),
+    'messagingSenderId':str(messagingSenderId),
+    'appId': str(appId),
+    'measurementId': str(measurementId),
+    "databaseURL":str(databaseURL)
+}
+
+
+firebase=pyrebase.initialize_app(config)
+authe = firebase.auth()
+database=firebase.database()
+
+# def download_user_data(modeladmin, request, queryset):
+#     response = HttpResponse(content_type='text/csv')
+#     response['Content-Disposition'] = 'attachment; filename="user_data.csv"'
+
+#     writer = csv.writer(response)
+#     writer.writerow(['id','phone_number', 'email', 'organisation_type', 'qratenumber'])
+
+#     for user in queryset:
+#         writer.writerow([user.id,user.phone_number, user.email, user.organisation_type, user.qratenumber])
+
+#     return response
+
+def download_user_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="user_data.csv"'
+
+    field_names = ['id', 'phone_number', 'email', 'organisation_type', 'qratenumber']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    for user in queryset:
+        writer.writerow({'id': user.id, 'phone_number': user.phone_number,
+                        'email': user.email, 'organisation_type': user.organisation_type,
+                        'qratenumber': user.qratenumber})
+
+    return response
+
+def download_question_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="question_data.csv"'
+
+    field_names = ['id', 'user', 'text', 'auditorium']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    questions_with_users = Question.objects.select_related('user').filter(id__in=queryset)
+
+    for question in questions_with_users:
+        writer.writerow({'id': question.id, 'user': question.user.email,
+                        'text': question.text, 'auditorium': question.auditorium})
+
+    return response
+
+download_question_data.short_description = 'Download Selected Questions Data'
+
+def download_answer_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="answer_data.csv"'
+
+    field_names = ['id', 'user', 'question', 'text']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    answers_with_related_objects = Answer.objects.select_related('user', 'question').filter(id__in=queryset)
+
+    for answer in answers_with_related_objects:
+        writer.writerow({'id': answer.id, 'user': answer.user.email,
+                        'question': answer.question.text, 'text': answer.text})
+
+    return response
+
+download_answer_data.short_description = 'Download Selected Answers Data'
+
+def download_poll_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="poll_data.csv"'
+
+    field_names = ['id', 'user', 'question', 'status', 'auditorium']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    polls_with_related_objects = Poll.objects.select_related('user').filter(id__in=queryset)
+
+    for poll in polls_with_related_objects:
+        writer.writerow({'id': poll.id, 'user': poll.user.email,
+                        'question': poll.question, 'status': poll.status,
+                        'auditorium': poll.auditorium})
+
+    return response
+
+download_poll_data.short_description = 'Download Selected Poll Data'
+
+def download_poll_answer_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="poll_answers_data.csv"'
+
+    field_names = ['id', 'user', 'poll', 'poll_options', 'answer']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    polls_answers_with_related_objects = PollAnswer.objects.select_related('user', 'poll', 'poll_options').filter(id__in=queryset)
+
+    for polls_ans in polls_answers_with_related_objects:
+        writer.writerow({'id': polls_ans.id, 'user': polls_ans.user.email,
+                        'poll': polls_ans.poll.question, 'poll_options': polls_ans.poll_options.options_text,
+                        'answer': polls_ans.answer})
+
+    return response
+
+download_poll_data.short_description = 'Download Selected Poll Answer Data'
+
+class UserAdmin(admin.ModelAdmin):
+    list_display = ['phone_number', 'email', 'organisation_type', 'qratenumber']
+    list_filter = ['phone_number', 'email', 'organisation_type', 'qratenumber']
+    search_fields = ['phone_number', 'email', 'organisation_type', 'qratenumber']
+    actions = [download_user_data]
+
+admin.site.register(User,UserAdmin)
 
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ['id','user','text','lobby']
+    list_display = ['id','user','text','auditorium']
+    list_filter = ['user','text','auditorium']
+    search_fields = ['id','text','auditorium']
+    actions = [download_question_data]
+    
 
 admin.site.register(Question,QuestionAdmin)
 
 class AnswerAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','text']
+    list_filter = ['user','question','text']
+    search_fields = ['id','user','question','text']
+    actions = [download_answer_data]
+
+
+    def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
+        created_obj = super().save_model(request, obj, form, change)
+
+        answer_with_related_objects = Answer.objects.select_related('user', 'question').get(id=obj.id)
+
+        data = {
+            'id': answer_with_related_objects.id,
+            'user': answer_with_related_objects.user.email,
+            'question': answer_with_related_objects.question.text,
+            'text': answer_with_related_objects.text,
+        }
+
+        test = database.child('answers').child(str(obj.id)).set(data)
+        return created_obj
+
 
 admin.site.register(Answer,AnswerAdmin)
 
+class PollOptionsInline(admin.TabularInline):
+    model = PollOptions
+    formset = inlineformset_factory(Poll, PollOptions, form=PollOptionsForm, extra=1, min_num=1)
+
+
 class PollAdmin(admin.ModelAdmin):
-    list_display = ['id','user','question','lobby']
+    list_display = ['id','user','question','auditorium']
+    inlines = [PollOptionsInline]
+
+    def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
+        created_obj = super().save_model(request, obj, form, change)
+
+        # Use select_related to fetch the related 'user' object along with the 'Poll' object
+        poll_with_related_user = Poll.objects.select_related('user').get(id=obj.id)
+
+        data = {
+            'id': poll_with_related_user.id,
+            'user': poll_with_related_user.user.email,
+            'question': poll_with_related_user.question,
+            'status': poll_with_related_user.status,
+            'auditorium': poll_with_related_user.auditorium,
+            # 'options'
+        }
+
+        test = database.child('polls').child(str(obj.id)).set(data)
+        return created_obj
 
 admin.site.register(Poll,PollAdmin)
+
+
 
 class PollOptionsAdmin(admin.ModelAdmin):
     list_display = ['id','poll','options_text']
@@ -25,6 +213,9 @@ class PollOptionsAdmin(admin.ModelAdmin):
 admin.site.register(PollOptions,PollOptionsAdmin)
 
 class PollAnswerAdmin(admin.ModelAdmin):
-    list_display = ['id','user','poll','poll_options','answer']
+    list_display = ['id','user','poll','poll_options']
+    list_filter = ['id','user','poll','poll_options',]
+    search_fields = ['id','user','poll','poll_options',]
+    actions = [download_poll_answer_data]
 
 admin.site.register(PollAnswer,PollAnswerAdmin)

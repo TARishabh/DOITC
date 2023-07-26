@@ -11,9 +11,14 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 """
 
 from pathlib import Path
+import os
+from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+CONFIG_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(str(CONFIG_DIR)+'/'+'.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -25,7 +30,8 @@ SECRET_KEY = 'django-insecure-urg)h4u@0_^5(o%lbrq!^+s^*9n^_8*l7k1^r%@*^2ihnd#ey_
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# ALLOWED_HOSTS = ['65.2.140.126','127.0.0.1']
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -39,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'models_app',
+    'debug_toolbar',
 ]
 
 MIDDLEWARE = [
@@ -49,6 +56,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # 'query_counter.middleware.DjangoQueryCounterMiddleware',
+    # "debug_toolbar.middleware.DebugToolbarMiddleware",
 ]
 
 ROOT_URLCONF = 'DOITC.urls'
@@ -82,6 +91,7 @@ DATABASES = {
     }
 }
 
+AUTH_USER_MODEL = 'models_app.User'
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
@@ -129,3 +139,20 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     )
 }
+
+INTERNAL_IPS = [
+    # ...
+    "127.0.0.1",
+    # ...
+]
+
+# TODO ADD POSTGRESQL 
+
+apiKey = str(os.environ.get('apiKey'))
+authDomain = str(os.environ.get('authDomain'))
+projectId = str(os.environ.get('projectId'))
+storageBucket = str(os.environ.get('storageBucket'))
+messagingSenderId = str(os.environ.get('messagingSenderId'))
+appId = str(os.environ.get('appId'))
+measurementId = str(os.environ.get('measurementId'))
+databaseURL = str(os.environ.get('databaseURL'))

@@ -9,3 +9,4 @@ migrations/
 static/
 staticfiles/
 username.py
+dumps.py

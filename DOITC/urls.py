@@ -16,11 +16,12 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path,include
-# from models_app import views
-from models_app.views import loginuser
+from models_app import views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    # path('login_user/',views.LoginViewSet.as_view()),
-    path('login_user/',loginuser),
+    path('login_user/',views.LoginUser.as_view()),
+    path('register_user/', views.RegisterUser.as_view({'post':'create'})),
+    path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),
+    path("__debug__/", include("debug_toolbar.urls")),
 ]

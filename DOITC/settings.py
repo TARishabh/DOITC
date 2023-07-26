@@ -17,8 +17,8 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# CONFIG_DIR = Path(__file__).resolve().parent.parent
-# load_dotenv(str(CONFIG_DIR)+'/'+'.env')
+CONFIG_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(str(CONFIG_DIR)+'/'+'.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -45,7 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'models_app',
-    # 'debug_toolbar',
+    'debug_toolbar',
 ]
 
 MIDDLEWARE = [
@@ -57,7 +57,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'query_counter.middleware.DjangoQueryCounterMiddleware',
-    # "debug_toolbar.middleware.DebugToolbarMiddleware",
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
 ]
 
 ROOT_URLCONF = 'DOITC.urls'
@@ -140,19 +140,19 @@ REST_FRAMEWORK = {
     )
 }
 
-# INTERNAL_IPS = [
-#     # ...
-#     "127.0.0.1",
-#     # ...
-# ]
+INTERNAL_IPS = [
+    # ...
+    "127.0.0.1",
+    # ...
+]
 
 # TODO ADD POSTGRESQL 
 
-# apiKey = str(os.environ.get('apiKey'))
-# authDomain = str(os.environ.get('authDomain'))
-# projectId = str(os.environ.get('projectId'))
-# storageBucket = str(os.environ.get('storageBucket'))
-# messagingSenderId = str(os.environ.get('messagingSenderId'))
-# appId = str(os.environ.get('appId'))
-# measurementId = str(os.environ.get('measurementId'))
-# databaseURL = str(os.environ.get('databaseURL'))
+apiKey = str(os.environ.get('apiKey'))
+authDomain = str(os.environ.get('authDomain'))
+projectId = str(os.environ.get('projectId'))
+storageBucket = str(os.environ.get('storageBucket'))
+messagingSenderId = str(os.environ.get('messagingSenderId'))
+appId = str(os.environ.get('appId'))
+measurementId = str(os.environ.get('measurementId'))
+databaseURL = str(os.environ.get('databaseURL'))

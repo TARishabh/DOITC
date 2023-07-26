@@ -1,5 +1,6 @@
-from models_app.models import User,Question,Answer
+from models_app.models import User,Question,Answer,Poll,PollOptions
 from rest_framework import serializers
+from DOITC.settings import password
 import re
 import pdb
 
@@ -22,21 +23,22 @@ class RegistrationSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError("Phone Number Not accepted")
         return value
 
-    def create(self, validated_data):
-        passwordd = 'hasjkdhajkdhajkdhajdhd'
-        # password_pass = password 
-        normalized_email = validated_data['email'].lower()
-        print(normalized_email)
-        # pdb.set_trace()
-        user = User.objects.create(phone_number=validated_data['phone_number'],email=normalized_email)
-        user.set_password(passwordd)
-        user.save()
-        return user
-
-
 class QuestionSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = Question
-        fields = ['user','text','auditorium']
+        fields = ['id','user','text','auditorium']
+
+class PollOptionsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PollOptions
+        fields = ['id', 'options_text']
+
+class PollSerializer(serializers.ModelSerializer):
+    poll_options = PollOptionsSerializer(many=True, source='polloptions_set')
+    class Meta(object):
+        model = Poll
+        fields = ['id','user','question','status','auditorium','poll_options']
+
+
 
         

@@ -51,3 +51,9 @@ class PollOptionsForm(ModelForm):
     class Meta:
         model = PollOptions
         fields = ['options_text']
+
+class Analytics(models.Model):
+    user = models.CharField(max_length=30)
+    api = models.CharField(max_length=200)
+    date = models.DateField(auto_now_add=True)
+    time = models.TimeField(auto_now_add=True)

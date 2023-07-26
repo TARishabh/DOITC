@@ -1,6 +1,6 @@
 from typing import Any
 from django.contrib import admin
-from models_app.models import User, Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm
+from models_app.models import User, Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics
 from django.http import HttpResponse
 import csv
 import pyrebase
@@ -9,6 +9,9 @@ import json
 import pdb
 from django.forms.models import inlineformset_factory
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
 
 # Register your models here.
 
@@ -127,12 +130,28 @@ def download_poll_answer_data(modeladmin, request, queryset):
 
     for polls_ans in polls_answers_with_related_objects:
         writer.writerow({'id': polls_ans.id, 'user': polls_ans.user.email,
-                        'poll': polls_ans.poll.question, 'poll_options': polls_ans.poll_options.options_text,
-                        'answer': polls_ans.answer})
+                        'poll': polls_ans.poll.question, 'poll_options': polls_ans.poll_options.options_text})
 
     return response
 
 download_poll_data.short_description = 'Download Selected Poll Answer Data'
+
+def download_analytics_data(modeladmin, request, queryset):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="analytics_data.csv"'
+
+    field_names = ['id', 'user', 'api', 'date', 'time']
+
+    writer = csv.DictWriter(response, fieldnames=field_names)
+    writer.writeheader()
+
+    for data in queryset:
+        writer.writerow({'id': data.id, 'user': data.user,
+                        'api': data.api, 'date': data.date, 'time':data.time})
+
+    return response
+
+download_analytics_data.short_description = 'Download Selected Analytics Data'
 
 class UserAdmin(admin.ModelAdmin):
     list_display = ['phone_number', 'email', 'organisation_type', 'qratenumber']
@@ -177,35 +196,21 @@ class AnswerAdmin(admin.ModelAdmin):
 admin.site.register(Answer,AnswerAdmin)
 
 class PollOptionsInline(admin.TabularInline):
+    # pdb.set_trace()
     model = PollOptions
-    formset = inlineformset_factory(Poll, PollOptions, form=PollOptionsForm, extra=1, min_num=1)
+    formset = inlineformset_factory(parent_model=Poll, model=PollOptions, form=PollOptionsForm, extra=10,max_num=5)
+    # formset = PollOptionsFormSet
 
 
 class PollAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','auditorium']
     inlines = [PollOptionsInline]
 
-    def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
+    def save_model(self, request, obj, form, change):
         created_obj = super().save_model(request, obj, form, change)
-
-        # Use select_related to fetch the related 'user' object along with the 'Poll' object
-        poll_with_related_user = Poll.objects.select_related('user').get(id=obj.id)
-
-        data = {
-            'id': poll_with_related_user.id,
-            'user': poll_with_related_user.user.email,
-            'question': poll_with_related_user.question,
-            'status': poll_with_related_user.status,
-            'auditorium': poll_with_related_user.auditorium,
-            # 'options'
-        }
-
-        test = database.child('polls').child(str(obj.id)).set(data)
         return created_obj
 
 admin.site.register(Poll,PollAdmin)
-
-
 
 class PollOptionsAdmin(admin.ModelAdmin):
     list_display = ['id','poll','options_text']
@@ -219,3 +224,63 @@ class PollAnswerAdmin(admin.ModelAdmin):
     actions = [download_poll_answer_data]
 
 admin.site.register(PollAnswer,PollAnswerAdmin)
+
+
+class AnalyticsAdmin(admin.ModelAdmin):
+    list_display = ['id','user','api','date','time']
+    list_filter = ['id','user','api','date','time']
+    search_fields = ['id','user','api','date','time']
+    actions = [download_analytics_data]
+
+admin.site.register(Analytics,AnalyticsAdmin)
+
+
+# TODO POLLOPTIONS SAVE KARANE HAI, POLL KE SAATH
+# SAVE MODEL KE TIME PE POLL SAVE HO RAHE
+
+        # # data = {
+        # #     'id': poll_with_related_user.id,
+        # #     'user': poll_with_related_user.user.email,
+        # #     'question': poll_with_related_user.question,
+        # #     'status': poll_with_related_user.status,
+        # #     'auditorium': poll_with_related_user.auditorium,
+        # #     # 'options'
+        # # }
+
+        # # test = database.child('polls').child(str(obj.id)).set(data)
+
+
+#  @receiver(post_save, sender=Poll)
+    # def send_poll_to_firebase(sender, instance, created, **kwargs):
+    #     # pdb.set_trace()
+    #     if created:  # Check if it's a new Poll instance
+    #         # Access the newly created Poll instance and its related options using 'instance'
+    #         poll_id = instance.id
+    #         user_email = instance.user.email
+    #         question = instance.question
+    #         status = instance.status
+    #         auditorium = instance.auditorium
+
+    #         print(instance.id)
+            
+    #         kid = PollOptions.objects.all().count()
+    #         print(kid)
+    #         for i in kid:
+    #             print(i.id)
+    #             print(i.poll.id)
+    #             print(instance.id)
+    #             print(i.poll.id==instance.id)
+
+    #         test = PollOptions.objects.filter(poll_id=instance.id)
+    #         print(test)
+
+            # data = {
+            #     'id': poll_id,
+            #     'user': user_email,
+            #     'question': question,
+            #     'status': status,
+            #     'auditorium': auditorium,
+            #     # 'options': options
+            # }
+
+            # print(data)

@@ -1,15 +1,16 @@
-from models_app.models import User,Question,Answer
+from models_app.models import User,Question,Answer,Poll
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import LoginSerializer,RegistrationSerializer,QuestionSerializer
+from models_app.serializers import LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer
 from rest_framework.permissions import AllowAny
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework import viewsets
 import pdb
+from DOITC.settings import password
 # Create your views here.
 
 def get_tokens_for_user(user):
@@ -24,17 +25,15 @@ def get_tokens_for_user(user):
 class LoginUser(APIView):
     def post(self,request):
         data = request.data
-        user_id = data.get('user_id')
-        email = data.get('email')
         phone_number = data.get('phone_number')
-        password = "hasjkdhajkdhajkdhajdhd"
+        password = password
 
         try:
-            user = User.objects.get(id=int(user_id))
+            user = User.objects.get(phone_number=str(phone_number))
             print(user)
             print(user.email)
             # pdb.set_trace()
-            auth = authenticate(id=int(user_id),email=email,phone_number=phone_number,password=password)
+            auth = authenticate(phone_number=phone_number,password=password)
             print(auth)
             if auth is None:
                 return Response(    
@@ -60,11 +59,23 @@ class RegisterUser(viewsets.ModelViewSet):
     serializer_class = RegistrationSerializer
     permission_classes = [AllowAny]
 
+    def create(self, request, *args, **kwargs):
+        data = request.data
+        serializer = self.get_serializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return_serializer = RegistrationSerializer(user)
+
+        return Response({
+            "status":True,
+            "results":"User Registered Successfully",
+            "data":return_serializer.data
+        },status=status.HTTP_201_CREATED)
+
 
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-    http_method_names = ['post']
 
     def create(self, request, *args, **kwargs):
         data = request.data
@@ -78,4 +89,28 @@ class QuestionViewSet(viewsets.ModelViewSet):
             return Response({"results":"Question Submitted Successfully"},status=status.HTTP_201_CREATED)
         return Response({"results":"Something Went Wrong"},status=status.HTTP_400_BAD_REQUEST)
 
+# class PollViewSet(viewsets.ModelViewSet):
+#     queryset = Poll.objects.select_related('user').all()
+#     serializer_class = PollSerializer
+
+#     @action(detail=False,methods=['POST'],url_path='list polls')
+@api_view(['POST'])
+def listpolls(request):
+    data = request.data
+    user = data.get('user_id')
+    phone_number = data.get('phone_number')
+    auditorium = data.get('auditorium')
+    poll_id = data.get('poll_id',None)
+
+    if poll_id:
+        try:
+            poll = Poll.objects.prefetch_related('polloptions_set').get(id=poll_id)
+            serializer = PollSerializer(poll)
+            return Response(serializer.data)
+        except Poll.DoesNotExist:
+            return Response({'error': 'Poll not found'}, status=404)
+    else:
+        polls = Poll.objects.filter(auditorium=auditorium).prefetch_related('polloptions_set')
+        serializer = PollSerializer(polls, many=True)
+        return Response(serializer.data)
 

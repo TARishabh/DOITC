@@ -17,8 +17,8 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# CONFIG_DIR = Path(__file__).resolve().parent.parent
-# load_dotenv(str(CONFIG_DIR)+'/'+'.env')
+CONFIG_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(str(CONFIG_DIR)+'/'+'.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -33,7 +33,17 @@ DEBUG = True
 # ALLOWED_HOSTS = ['65.2.140.126','127.0.0.1']
 ALLOWED_HOSTS = ['*']
 
+CORS_ALLOW_ALL_ORIGINS = True
 
+
+CORS_ALLOW_METHODS = [
+    "DELETE",
+    "GET",
+    "OPTIONS",
+    "PATCH",
+    "POST",
+    "PUT",
+]
 # Application definition
 
 INSTALLED_APPS = [
@@ -43,21 +53,24 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'corsheaders',
     'rest_framework',
     'models_app',
-    # 'debug_toolbar',
+    'debug_toolbar',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'models_app.middleware_analytics.AnalyticsMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'query_counter.middleware.DjangoQueryCounterMiddleware',
-    # "debug_toolbar.middleware.DebugToolbarMiddleware",
+    # 'query_counter.middleware.DjangoQueryCounterMiddleware',
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
 ]
 
 ROOT_URLCONF = 'DOITC.urls'
@@ -148,11 +161,12 @@ REST_FRAMEWORK = {
 
 # TODO ADD POSTGRESQL 
 
-# apiKey = str(os.environ.get('apiKey'))
-# authDomain = str(os.environ.get('authDomain'))
-# projectId = str(os.environ.get('projectId'))
-# storageBucket = str(os.environ.get('storageBucket'))
-# messagingSenderId = str(os.environ.get('messagingSenderId'))
-# appId = str(os.environ.get('appId'))
-# measurementId = str(os.environ.get('measurementId'))
-# databaseURL = str(os.environ.get('databaseURL'))
+apiKey = str(os.environ.get('apiKey'))
+authDomain = str(os.environ.get('authDomain'))
+projectId = str(os.environ.get('projectId'))
+storageBucket = str(os.environ.get('storageBucket'))
+messagingSenderId = str(os.environ.get('messagingSenderId'))
+appId = str(os.environ.get('appId'))
+measurementId = str(os.environ.get('measurementId'))
+databaseURL = str(os.environ.get('databaseURL'))
+password = str(os.environ.get('password'))

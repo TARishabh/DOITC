@@ -23,5 +23,7 @@ urlpatterns = [
     path('login_user/',views.LoginUser.as_view()),
     path('register_user/', views.RegisterUser.as_view({'post':'create'})),
     path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),
+    # path('polls/', views.PollViewSet.as_view({'post':'create'})),
+    path('list_polls/',views.listpolls),
     path("__debug__/", include("debug_toolbar.urls")),
 ]

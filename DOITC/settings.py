@@ -56,8 +56,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    # 'query_counter.middleware.DjangoQueryCounterMiddleware',
-    # "debug_toolbar.middleware.DebugToolbarMiddleware",
+    'query_counter.middleware.DjangoQueryCounterMiddleware',
+    "debug_toolbar.middleware.DebugToolbarMiddleware",
 ]
 
 ROOT_URLCONF = 'DOITC.urls'

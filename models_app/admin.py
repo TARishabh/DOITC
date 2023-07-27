@@ -166,6 +166,21 @@ class QuestionAdmin(admin.ModelAdmin):
     list_filter = ['user','text','auditorium']
     search_fields = ['id','text','auditorium']
     actions = [download_question_data]
+
+    def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
+        created_obj = super().save_model(request, obj, form, change)
+
+        question_with_related_objects = Question.objects.get(id=obj.id)
+
+        data = {
+            'id': question_with_related_objects.id,
+            'user': question_with_related_objects.user,
+            'text': question_with_related_objects.text,
+            'auditorium':question_with_related_objects.auditorium,
+        }
+
+        test = database.child('question').child(str(obj.id)).set(data)
+        return created_obj
     
 
 admin.site.register(Question,QuestionAdmin)

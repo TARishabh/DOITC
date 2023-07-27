@@ -10,8 +10,27 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework import viewsets
 import pdb
+import pyrebase
 from DOITC.settings import password
+from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
+
 # Create your views here.
+
+config = {
+    'apiKey':str(apiKey),
+    'authDomain': str(authDomain),
+    'projectId': str(projectId),
+    'storageBucket': str(storageBucket),
+    'messagingSenderId':str(messagingSenderId),
+    'appId': str(appId),
+    'measurementId': str(measurementId),
+    "databaseURL":str(databaseURL)
+}
+
+
+firebase=pyrebase.initialize_app(config)
+authe = firebase.auth()
+database=firebase.database()
 
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)
@@ -78,8 +97,18 @@ class QuestionViewSet(viewsets.ModelViewSet):
         data = request.data
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
-            serializer.save()
-            return Response({"results":"Question Submitted Successfully"},status=status.HTTP_201_CREATED)
+            saved_serializer = serializer.save()
+            print(saved_serializer.id)
+            question_with_related_objects = Question.objects.get(id=saved_serializer.id)
+
+            data = {
+                'id': question_with_related_objects.id,
+                'user': question_with_related_objects.user.id,
+                'text': question_with_related_objects.text,
+                'auditorium':question_with_related_objects.auditorium,
+            }
+            test = database.child('question').child(str(saved_serializer.id)).set(data)
+            return Response({"results":"Question Submitted Successfully","data":serializer.data},status=status.HTTP_201_CREATED)
         return Response({"results":"Something Went Wrong"},status=status.HTTP_400_BAD_REQUEST)
 
 

@@ -26,8 +26,6 @@ class LoginUser(APIView):
     def post(self,request):
         data = request.data
         phone_number = data.get('phone_number')
-        password = password
-
         try:
             user = User.objects.get(phone_number=str(phone_number))
             print(user)

@@ -184,7 +184,9 @@ class AnswerAdmin(admin.ModelAdmin):
 
         data = {
             'id': answer_with_related_objects.id,
+            'user_id':answer_with_related_objects.user.id,
             'user': answer_with_related_objects.user.email,
+            'question_id':answer_with_related_objects.question.id,
             'question': answer_with_related_objects.question.text,
             'text': answer_with_related_objects.text,
         }

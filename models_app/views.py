@@ -1,4 +1,4 @@
-from models_app.models import User,Question,Answer,Poll
+from models_app.models import User,Question,Answer,Poll,PollAnswer
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
@@ -77,6 +77,8 @@ class RegisterUser(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         data = request.data
+        if data.get('organisation_type') == 'Startup' and data.get('qratenumber') == None:
+            return Response({"result":"StartUps Must Give QrateNumbers"})
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
@@ -115,7 +117,6 @@ class QuestionViewSet(viewsets.ModelViewSet):
 @api_view(['POST'])
 def listpolls(request):
     data = request.data
-    
     poll_id = data.get('poll')
 
     if poll_id:
@@ -150,13 +151,19 @@ def listquestions(request):
     serializer = QuestionSerializer(questions_audi,many=True)
     return Response(serializer.data)
 
-
-
 @api_view(['POST'])
 def submitpoll(request):
     data = request.data
     serializer = PollAnswerSerializer(data=data)
+
     if serializer.is_valid():
+        user = serializer.validated_data['user']
+        poll = serializer.validated_data['poll']
+
+        if PollAnswer.objects.filter(user=user, poll=poll).exists():
+            return Response({"error": "You have already submitted this poll"}, status=status.HTTP_400_BAD_REQUEST)
+
         serializer.save()
-        return Response({"message":"Poll Submitted Successfully","results":serializer.data},status=status.HTTP_201_CREATED)
-    return Response(serializer.errors)
+        return Response({"message": "Poll Submitted Successfully", "results": serializer.data}, status=status.HTTP_201_CREATED)
+
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

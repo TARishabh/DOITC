@@ -12,7 +12,7 @@ class LoginSerializer(serializers.ModelSerializer):
 class RegistrationSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = User
-        fields = ['id','phone_number','email']
+        fields = ['id','phone_number','email','organisation_type','qratenumber']
 
     def validate_phone_number(self, value):
         # phone_number = value['phone_number']

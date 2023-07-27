@@ -8,7 +8,7 @@ class User(AbstractUser):
     username = None
     phone_number = models.CharField(max_length=13,unique=True)
     email = models.EmailField(unique=True)
-    organisation_type = models.CharField(max_length=50,choices=(('Student','Student'),('Entrepreneur','Entrepreneur'),('MSME','MSME'),('StartUp','StartUp')))
+    organisation_type = models.CharField(max_length=50,choices=(('Student','Student'),('Entrepreneur','Entrepreneur'),('MSME','MSME'),('Startup','Startup')))
     qratenumber = models.CharField(max_length=30,blank=True,null=True)
 
     USERNAME_FIELD = 'phone_number'

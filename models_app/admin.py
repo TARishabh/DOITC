@@ -213,10 +213,11 @@ class AnswerAdmin(admin.ModelAdmin):
 admin.site.register(Answer,AnswerAdmin)
 
 class PollOptionsInline(admin.TabularInline):
-    # pdb.set_trace()
     model = PollOptions
-    formset = inlineformset_factory(parent_model=Poll, model=PollOptions, form=PollOptionsForm, extra=10,max_num=5)
-    # formset = PollOptionsFormSet
+    extra = 3
+    parent_model = Poll
+    form = PollOptionsForm
+    # formset = inlineformset_factory(parent_model=Poll, model=PollOptions, form=PollOptionsForm,max_num=5,extra=3)
 
 
 class PollAdmin(admin.ModelAdmin):
@@ -225,12 +226,31 @@ class PollAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         created_obj = super().save_model(request, obj, form, change)
+        print(created_obj)
+        print(PollOptions.objects.all().count())
         return created_obj
 
 admin.site.register(Poll,PollAdmin)
 
 class PollOptionsAdmin(admin.ModelAdmin):
     list_display = ['id','poll','options_text']
+
+@receiver(post_save, sender=Poll)
+def create_poll_options(sender, instance, created, **kwargs):
+    pdb.set_trace()
+    print(sender)
+    print(instance)
+    print(created)
+    print(**kwargs)
+    if created:  # Check if it's a new Poll instance
+        # Create related PollOptions here
+        for _ in range(3):  # Create 3 initial PollOptions for each new Poll instance
+            PollOptions.objects.create(poll=instance)
+
+        # Now you can call the function to save the data to Firebase here
+        # save_data_to_firebase(instance)  # Call your Firebase saving function
+
+        # No need to return anything from this signal receiver function
 
 admin.site.register(PollOptions,PollOptionsAdmin)
 

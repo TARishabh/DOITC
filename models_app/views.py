@@ -77,7 +77,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         data = request.data
-        user_id = data.get('user')
+        user_id = data.get('user_id')
         text = data.get('text')
         auditorium = data.get('auditorium')
 
@@ -106,9 +106,31 @@ def listpolls(request):
             serializer = PollSerializer(poll)
             return Response(serializer.data)
         except Poll.DoesNotExist:
-            return Response({'error': 'Poll not found'}, status=404)
+            return Response({'error': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
     else:
         polls = Poll.objects.filter(auditorium=auditorium).prefetch_related('polloptions_set')
         serializer = PollSerializer(polls, many=True)
         return Response(serializer.data)
+    
+@api_view(['POST'])
+def listquestions(request):
+    data = request.data
+    user = data.get('user_id')
+    auditorium = data.get('auditorium')
+    question_id = data.get('question_id')
+
+    if question_id:
+        try:
+            # question = Question.objects.select_related('user').get(id=int(question_id))
+            question = Question.objects.get(id=int(question_id))
+            serializer = QuestionSerializer(question,many=False)
+            return Response(serializer.data)
+        except Question.DoesNotExist:
+            return Response({'error': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+    # questions_audi = Question.objects.filter(auditorium=auditorium).select_related('user')
+    questions_audi = Question.objects.filter(auditorium=auditorium)
+    serializer = QuestionSerializer(questions_audi,many=True)
+    return Response(serializer.data)
+
 

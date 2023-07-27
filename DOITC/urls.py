@@ -25,5 +25,6 @@ urlpatterns = [
     path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),
     # path('polls/', views.PollViewSet.as_view({'post':'create'})),
     path('list_polls/',views.listpolls),
+    path('list_questions/',views.listquestions),
     path("__debug__/", include("debug_toolbar.urls")),
 ]

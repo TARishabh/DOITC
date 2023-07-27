@@ -4,8 +4,8 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer
-from rest_framework.permissions import AllowAny
+from models_app.serializers import LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer
+from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework import viewsets
@@ -55,7 +55,6 @@ class LoginUser(APIView):
 class RegisterUser(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = RegistrationSerializer
-    permission_classes = [AllowAny]
 
     def create(self, request, *args, **kwargs):
         data = request.data
@@ -77,28 +76,18 @@ class QuestionViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         data = request.data
-        user_id = data.get('user_id')
-        text = data.get('text')
-        auditorium = data.get('auditorium')
-
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
             return Response({"results":"Question Submitted Successfully"},status=status.HTTP_201_CREATED)
         return Response({"results":"Something Went Wrong"},status=status.HTTP_400_BAD_REQUEST)
 
-# class PollViewSet(viewsets.ModelViewSet):
-#     queryset = Poll.objects.select_related('user').all()
-#     serializer_class = PollSerializer
 
-#     @action(detail=False,methods=['POST'],url_path='list polls')
 @api_view(['POST'])
 def listpolls(request):
     data = request.data
-    user = data.get('user_id')
-    phone_number = data.get('phone_number')
-    auditorium = data.get('auditorium')
-    poll_id = data.get('poll_id',None)
+    
+    poll_id = data.get('poll')
 
     if poll_id:
         try:
@@ -108,29 +97,37 @@ def listpolls(request):
         except Poll.DoesNotExist:
             return Response({'error': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
     else:
+        auditorium = data.get('auditorium')
         polls = Poll.objects.filter(auditorium=auditorium).prefetch_related('polloptions_set')
         serializer = PollSerializer(polls, many=True)
         return Response(serializer.data)
-    
+
 @api_view(['POST'])
 def listquestions(request):
     data = request.data
-    user = data.get('user_id')
-    auditorium = data.get('auditorium')
-    question_id = data.get('question_id')
+    question_id = data.get('question')
 
     if question_id:
         try:
-            # question = Question.objects.select_related('user').get(id=int(question_id))
             question = Question.objects.get(id=int(question_id))
             serializer = QuestionSerializer(question,many=False)
             return Response(serializer.data)
         except Question.DoesNotExist:
             return Response({'error': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
 
+    auditorium = data.get('auditorium')
     # questions_audi = Question.objects.filter(auditorium=auditorium).select_related('user')
     questions_audi = Question.objects.filter(auditorium=auditorium)
     serializer = QuestionSerializer(questions_audi,many=True)
     return Response(serializer.data)
 
 
+
+@api_view(['POST'])
+def submitpoll(request):
+    data = request.data
+    serializer = PollAnswerSerializer(data=data)
+    if serializer.is_valid():
+        serializer.save()
+        return Response({"message":"Poll Submitted Successfully","results":serializer.data},status=status.HTTP_201_CREATED)
+    return Response(serializer.errors)

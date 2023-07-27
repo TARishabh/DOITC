@@ -1,4 +1,4 @@
-from models_app.models import User,Question,Answer,Poll,PollOptions
+from models_app.models import User,Question,Answer,Poll,PollOptions,PollAnswer
 from rest_framework import serializers
 from DOITC.settings import password
 import re
@@ -39,6 +39,9 @@ class PollSerializer(serializers.ModelSerializer):
         model = Poll
         fields = ['id','user','question','status','auditorium','poll_options']
 
-
+class PollAnswerSerializer(serializers.ModelSerializer):
+    class Meta(object):
+        model = PollAnswer
+        fields = ['id','user','poll','poll_options']
 
         

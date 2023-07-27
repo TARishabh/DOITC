@@ -10,7 +10,7 @@ class AnalyticsMiddleware:
         response = self.get_response(request)
         user = request.user.email if request.user.is_authenticated else request.user
         api_path = request.path
-        if api_path.startswith('/admin/') or api_path.startswith('/static/') or api_path.startswith('/*') or api_path.startswith('/favicon.ico'):
+        if ('admin') in api_path or ('static') in api_path or ('/*') in api_path or ('/favicon.ico') in api_path:
             return response
         date = datetime.now().date()
         time = datetime.now().time()

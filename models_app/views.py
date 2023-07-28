@@ -50,13 +50,13 @@ class LoginUser(APIView):
             print(user)
             print(user.email)
             # pdb.set_trace()
-            auth = authenticate(phone_number=phone_number,password=password)
-            print(auth)
-            if auth is None:
-                return Response(    
-                    {"results":"Please Check Email, Username or Password."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            # auth = authenticate(phone_number=phone_number,password=password)
+            # print(auth)
+            # if auth is None:
+                # return Response(    
+                    # {"results":"Please Check Email, Username or Password."},
+                    # status=status.HTTP_400_BAD_REQUEST
+                # )
             response = get_tokens_for_user(user)
             serializer = LoginSerializer(user)
             return Response({

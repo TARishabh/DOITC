@@ -235,22 +235,21 @@ admin.site.register(Poll,PollAdmin)
 class PollOptionsAdmin(admin.ModelAdmin):
     list_display = ['id','poll','options_text']
 
-@receiver(post_save, sender=Poll)
-def create_poll_options(sender, instance, created, **kwargs):
-    pdb.set_trace()
-    print(sender)
-    print(instance)
-    print(created)
-    print(**kwargs)
-    if created:  # Check if it's a new Poll instance
-        # Create related PollOptions here
-        for _ in range(3):  # Create 3 initial PollOptions for each new Poll instance
-            PollOptions.objects.create(poll=instance)
+# @receiver(post_save, sender=Poll)
+# def create_poll_options(sender, instance, created, **kwargs):
+#     print(sender)
+#     print(instance)
+#     print(created)
+#     print(**kwargs)
+#     if created:  # Check if it's a new Poll instance
+#         # Create related PollOptions here
+#         for _ in range(3):  # Create 3 initial PollOptions for each new Poll instance
+#             PollOptions.objects.create(poll=instance)
 
-        # Now you can call the function to save the data to Firebase here
-        # save_data_to_firebase(instance)  # Call your Firebase saving function
+#         # Now you can call the function to save the data to Firebase here
+#         # save_data_to_firebase(instance)  # Call your Firebase saving function
 
-        # No need to return anything from this signal receiver function
+#         # No need to return anything from this signal receiver function
 
 admin.site.register(PollOptions,PollOptionsAdmin)
 

@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path,include
 from models_app import views
 
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('login_user/',views.LoginUser.as_view()),
@@ -28,3 +29,4 @@ urlpatterns = [
     path('submitpoll/',views.submitpoll),
     path("__debug__/", include("debug_toolbar.urls")),
 ]
+

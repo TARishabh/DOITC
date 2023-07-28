@@ -20,8 +20,9 @@ class User(AbstractUser):
 
 class Question(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    text = models.TextField()
+    text = models.TextField(null=True,blank=True)
     auditorium = models.CharField(max_length=100,choices=(('auditorium_1','auditorium_1'),('auditorium_2','auditorium_2')))
+    audio = models.FileField(null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
 class Answer(models.Model):

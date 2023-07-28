@@ -162,7 +162,7 @@ class UserAdmin(admin.ModelAdmin):
 admin.site.register(User,UserAdmin)
 
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ['id','user','text','auditorium']
+    list_display = ['id','user','text','auditorium','audio']
     list_filter = ['user','text','auditorium']
     search_fields = ['id','text','auditorium']
     actions = [download_question_data]
@@ -175,6 +175,7 @@ class QuestionAdmin(admin.ModelAdmin):
         data = {
             'id': question_with_related_objects.id,
             'user': question_with_related_objects.user,
+            'email':question_with_related_objects.user.email,
             'text': question_with_related_objects.text,
             'auditorium':question_with_related_objects.auditorium,
         }

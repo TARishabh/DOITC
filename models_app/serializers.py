@@ -26,7 +26,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
 class QuestionSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = Question
-        fields = ['id','user','text','auditorium']
+        fields = ['id','user','text','auditorium','audio']
 
 class PollOptionsSerializer(serializers.ModelSerializer):
     class Meta:

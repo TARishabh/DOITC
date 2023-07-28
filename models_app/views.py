@@ -97,6 +97,8 @@ class QuestionViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         data = request.data
+        if data.get('audio') == None and data.get('text') == None:
+            return Response({"results":"This Field is Required"},status=status.HTTP_400_BAD_REQUEST)
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
             saved_serializer = serializer.save()
@@ -106,6 +108,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
             data = {
                 'id': question_with_related_objects.id,
                 'user': question_with_related_objects.user.id,
+                'email':question_with_related_objects.user.email,
                 'text': question_with_related_objects.text,
                 'auditorium':question_with_related_objects.auditorium,
             }

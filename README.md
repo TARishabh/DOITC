@@ -10,9 +10,6 @@
 * POSTGRES_USER = postgres 
 * POSTGRES_PASSWORD = 'your postgres password'
 * POSTGRES_HOST = localhost
-* SECRET_KEY_RAZORPAY = 'razorpay secret key'
-* SECRET_KEY_CLIENT = 'razorpay secret key'
-* FAST2SMS = 'fast2sms API key'
 
 ## PGADMIN INSTRUCTIONS
 
@@ -63,9 +60,9 @@ pip install -r .\requrirements.txt
 
 * In `model.admin.py`, you will find the admin panel registration for the model.
 
-* In `events.serializers.py`, you will find the model name and fields we are passing for serializing.
+* In `.serializers.py`, you will find the model name and fields we are passing for serializing.
 
-* In `events.views.py`, you will find all the http methods allowed to the user and filtering functions for listing, updating task.
+* In `.views.py`, you will find all the http methods allowed to the user and filtering functions for listing, updating task.
 
 * `uh_automation.urls.py` file consists of all the urls which will be called by the user.
 

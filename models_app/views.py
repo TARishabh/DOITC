@@ -96,6 +96,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
     serializer_class = QuestionSerializer
 
     def create(self, request, *args, **kwargs):
+        data = request.data
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
             saved_serializer = serializer.save()

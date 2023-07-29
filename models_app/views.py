@@ -96,9 +96,6 @@ class QuestionViewSet(viewsets.ModelViewSet):
     serializer_class = QuestionSerializer
 
     def create(self, request, *args, **kwargs):
-        data = request.data
-        if data.get('audio') == None and data.get('text') == None:
-            return Response({"results":"This Field is Required"},status=status.HTTP_400_BAD_REQUEST)
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
             saved_serializer = serializer.save()

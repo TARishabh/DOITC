@@ -162,7 +162,7 @@ class UserAdmin(admin.ModelAdmin):
 admin.site.register(User,UserAdmin)
 
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ['id','user','text','auditorium','audio']
+    list_display = ['id','user','text','auditorium',]
     list_filter = ['user','text','auditorium']
     search_fields = ['id','text','auditorium']
     actions = [download_question_data]
@@ -174,7 +174,7 @@ class QuestionAdmin(admin.ModelAdmin):
 
         data = {
             'id': question_with_related_objects.id,
-            'user': question_with_related_objects.user,
+            'user': question_with_related_objects.user.id,
             'email':question_with_related_objects.user.email,
             'text': question_with_related_objects.text,
             'auditorium':question_with_related_objects.auditorium,
@@ -189,7 +189,7 @@ admin.site.register(Question,QuestionAdmin)
 class AnswerAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','text']
     list_filter = ['user','question','text']
-    search_fields = ['id','user','question','text']
+    search_fields = ['id','text']
     actions = [download_answer_data]
 
 
@@ -208,6 +208,7 @@ class AnswerAdmin(admin.ModelAdmin):
         }
 
         test = database.child('answers').child(str(obj.id)).set(data)
+
         return created_obj
 
 
@@ -227,12 +228,30 @@ class PollAdmin(admin.ModelAdmin):
 
     def save_model(self, request, obj, form, change):
         created_obj = super().save_model(request, obj, form, change)
-        print(created_obj)
-        print(PollOptions.objects.all().count())
+        self.created_poll_id = created_obj.id
         return created_obj
+        
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        if hasattr(self, 'created_poll_id'):
+            # poll_options_related = PollOptions.objects.select_related('poll').filter(poll=self.created_poll_id)
+            options_list = []
+            poll_options = PollOptions.objects.filter(poll=self.created_poll_id)
+            options_list = [{"id": option.id, "text": option.options_text} for option in poll_options]
+            users_related = Poll.objects.select_related('user').get(id=self.created_poll_id)
+
+            data = {
+                'id': self.created_poll_id,
+                'user': users_related.user.email,
+                'question': users_related.question,
+                'status': users_related.status,
+                'auditorium': users_related.auditorium,
+                'options':options_list
+            }
+            test = database.child('polls').child(str(self.created_poll_id)).set(data)
+
 
 admin.site.register(Poll,PollAdmin)
-
 class PollOptionsAdmin(admin.ModelAdmin):
     list_display = ['id','poll','options_text']
 

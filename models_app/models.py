@@ -20,10 +20,12 @@ class User(AbstractUser):
 
 class Question(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    text = models.TextField(null=True,blank=True)
+    text = models.TextField()
     auditorium = models.CharField(max_length=100,choices=(('auditorium_1','auditorium_1'),('auditorium_2','auditorium_2')))
-    audio = models.FileField(null=True,blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self) -> str:
+        return f'{self.text}'
 
 class Answer(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -38,9 +40,15 @@ class Poll(models.Model):
     auditorium = models.CharField(max_length=100,choices=(('auditorium_1','auditorium_1'),('auditorium_2','auditorium_2')))
     created_at = models.DateTimeField(auto_now_add=True)
 
+    def __str__(self) -> str:
+        return f'{self.question}'
+
 class PollOptions(models.Model):
     poll = models.ForeignKey(Poll,on_delete=models.CASCADE)
     options_text = models.CharField(max_length=200)
+
+    def __str__(self) -> str:
+        return f'{self.options_text}'
 
 class PollAnswer(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)

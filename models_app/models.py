@@ -56,6 +56,7 @@ class PollAnswer(models.Model):
     poll_options = models.ForeignKey(PollOptions,on_delete=models.CASCADE)
     created_at = models.DateTimeField(auto_now_add=True)
 
+
 class PollOptionsForm(ModelForm):
     class Meta:
         model = PollOptions
@@ -66,3 +67,27 @@ class Analytics(models.Model):
     api = models.CharField(max_length=200)
     date = models.DateField(auto_now_add=True)
     time = models.TimeField(auto_now_add=True)
+
+
+from django import forms
+
+class PollForm(forms.ModelForm):
+    class Meta:
+        model = Poll
+        exclude = ()  # Include all fields except the 'user' field
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['user'].widget = forms.HiddenInput()  # Hide the user field
+        if not self.instance.pk:  # Check if it's a new Poll instance
+            self.fields['user'].initial = self.current_user_id
+
+    @property
+    def current_user_id(self):
+        # Access the currently logged-in user and return its id
+        return self.current_user.pk
+
+    @property
+    def current_user(self):
+        # Access the currently logged-in user and return it
+        return self.request.user

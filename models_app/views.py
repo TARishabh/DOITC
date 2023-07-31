@@ -15,6 +15,7 @@ from DOITC.settings import password
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
 
 # Create your views here.
+#TODO ANONYMOUS USER IN ANALYTICS, EMAIL DURING LOGIN
 
 config = {
     'apiKey':str(apiKey),
@@ -47,9 +48,6 @@ class LoginUser(APIView):
         phone_number = data.get('phone_number')
         try:
             user = User.objects.get(phone_number=str(phone_number))
-            print(user)
-            print(user.email)
-            # pdb.set_trace()
             # auth = authenticate(phone_number=phone_number,password=password)
             # print(auth)
             # if auth is None:
@@ -59,8 +57,11 @@ class LoginUser(APIView):
                 # )
             response = get_tokens_for_user(user)
             serializer = LoginSerializer(user)
+            response_data = serializer.data
+            response_data['email'] = user.email
+            print(serializer.data)
             return Response({
-                "results":serializer.data,
+                "results":response_data,
                 "tokens":response
                 },status=status.HTTP_200_OK)
         
@@ -100,7 +101,6 @@ class QuestionViewSet(viewsets.ModelViewSet):
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
             saved_serializer = serializer.save()
-            print(saved_serializer.id)
             question_with_related_objects = Question.objects.get(id=saved_serializer.id)
 
             data = {

@@ -154,7 +154,7 @@ def download_analytics_data(modeladmin, request, queryset):
 download_analytics_data.short_description = 'Download Selected Analytics Data'
 
 class UserAdmin(admin.ModelAdmin):
-    list_display = ['phone_number', 'email', 'organisation_type', 'qratenumber']
+    list_display = ['id','phone_number', 'email', 'organisation_type', 'qratenumber']
     list_filter = ['phone_number', 'email', 'organisation_type', 'qratenumber']
     search_fields = ['phone_number', 'email', 'organisation_type', 'qratenumber']
     actions = [download_user_data]
@@ -221,15 +221,22 @@ class PollOptionsInline(admin.TabularInline):
     form = PollOptionsForm
     # formset = inlineformset_factory(parent_model=Poll, model=PollOptions, form=PollOptionsForm,max_num=5,extra=3)
 
-
+from .models import PollForm
 class PollAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','auditorium']
     inlines = [PollOptionsInline]
+    form = PollForm
 
     def save_model(self, request, obj, form, change):
         created_obj = super().save_model(request, obj, form, change)
         self.created_poll_id = created_obj.id
         return created_obj
+    
+    def get_form(self, request, obj=None, **kwargs):
+        # Set the 'request' attribute to the form
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
         
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)

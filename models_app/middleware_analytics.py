@@ -8,7 +8,11 @@ class AnalyticsMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
-        user = request.user.email if request.user.is_authenticated else request.user
+        # user = request.user.email if request.user.email else request.user
+        try:
+            user = request.user.email
+        except:
+            user = "AnonymousUser"
         api_path = request.path
         if ('admin') in api_path or ('static') in api_path or ('/*') in api_path or ('/favicon.ico') in api_path:
             return response

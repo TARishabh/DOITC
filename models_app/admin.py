@@ -227,8 +227,13 @@ class PollAdmin(admin.ModelAdmin):
     inlines = [PollOptionsInline]
     form = PollForm
 
+    def returning_save_model(self, request, obj, form, change):
+        # this returns the saved obj id, needed for fireabase, not using super().save_model() method of django.
+        obj.save()
+        return obj
+
     def save_model(self, request, obj, form, change):
-        created_obj = super().save_model(request, obj, form, change)
+        created_obj = self.returning_save_model(request, obj, form, change)
         self.created_poll_id = created_obj.id
         return created_obj
     
@@ -296,7 +301,6 @@ class AnalyticsAdmin(admin.ModelAdmin):
     actions = [download_analytics_data]
 
 admin.site.register(Analytics,AnalyticsAdmin)
-
 
 # TODO POLLOPTIONS SAVE KARANE HAI, POLL KE SAATH
 # SAVE MODEL KE TIME PE POLL SAVE HO RAHE

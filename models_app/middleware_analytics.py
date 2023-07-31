@@ -1,5 +1,6 @@
 from datetime import datetime
 from models_app.models import Analytics
+from models_app.models import User
 import pdb
 
 class AnalyticsMiddleware:
@@ -10,7 +11,13 @@ class AnalyticsMiddleware:
         response = self.get_response(request)
         # user = request.user.email if request.user.email else request.user
         try:
-            user = request.user.email
+            if str(type(request.user)) == "<class 'int'>":
+                user_id = request.user
+            else:
+                user_id = request.user.id
+
+            requested_user = User.objects.get(id=int(user_id))
+            user = requested_user.email
         except:
             user = "AnonymousUser"
         api_path = request.path

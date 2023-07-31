@@ -11,6 +11,7 @@ from django.forms.models import inlineformset_factory
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from models_app.forms import PollForm,AnswerForm,QuestionForm,PollAnswerForm
 
 
 # Register your models here.
@@ -166,9 +167,21 @@ class QuestionAdmin(admin.ModelAdmin):
     list_filter = ['user','text','auditorium']
     search_fields = ['id','text','auditorium']
     actions = [download_question_data]
+    form = QuestionForm
 
+    def returning_save_model(self, request, obj, form, change):
+        # this returns the saved obj id, needed for fireabase, not using super().save_model() method of django.
+        obj.save()
+        return obj  
+    
+    def get_form(self, request, obj=None, **kwargs):
+        # Set the 'request' attribute to the form
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
+    
     def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
-        created_obj = super().save_model(request, obj, form, change)
+        created_obj = self.returning_save_model(request, obj, form, change)
 
         question_with_related_objects = Question.objects.get(id=obj.id)
 
@@ -190,12 +203,23 @@ class AnswerAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','text']
     list_filter = ['user','question','text']
     search_fields = ['id','text']
+    form = AnswerForm
     actions = [download_answer_data]
 
+    def returning_save_model(self, request, obj, form, change):
+        # this returns the saved obj id, needed for fireabase, not using super().save_model() method of django.
+        obj.save()
+        return obj  
 
+    def get_form(self, request, obj=None, **kwargs):
+        # Set the 'request' attribute to the form
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
+    
     def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
-        created_obj = super().save_model(request, obj, form, change)
 
+        created_obj = self.returning_save_model(request, obj, form, change)
         answer_with_related_objects = Answer.objects.select_related('user', 'question').get(id=obj.id)
 
         data = {
@@ -221,7 +245,7 @@ class PollOptionsInline(admin.TabularInline):
     form = PollOptionsForm
     # formset = inlineformset_factory(parent_model=Poll, model=PollOptions, form=PollOptionsForm,max_num=5,extra=3)
 
-from .models import PollForm
+
 class PollAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','auditorium']
     inlines = [PollOptionsInline]
@@ -290,6 +314,13 @@ class PollAnswerAdmin(admin.ModelAdmin):
     list_filter = ['id','user','poll','poll_options',]
     search_fields = ['id','user','poll','poll_options',]
     actions = [download_poll_answer_data]
+    form = PollAnswerForm
+
+    def get_form(self, request, obj=None, **kwargs):
+        # Set the 'request' attribute to the form
+        form = super().get_form(request, obj, **kwargs)
+        form.request = request
+        return form
 
 admin.site.register(PollAnswer,PollAnswerAdmin)
 

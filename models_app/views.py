@@ -88,7 +88,7 @@ class RegisterUser(viewsets.ModelViewSet):
                 "message":"User Registered Successfully",
                 "results":serializer.data
             },status=status.HTTP_201_CREATED)
-        return Response({})
+        return Response({"results":serializer.errors},status=status.HTTP_400_BAD_REQUEST)
 
 
 class QuestionViewSet(viewsets.ModelViewSet):

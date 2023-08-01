@@ -67,7 +67,7 @@ class LoginUser(APIView):
         
         except User.DoesNotExist:
             return Response(
-                {"results":"User Does Not Exists."},
+                {"results":"Mobile number is not registered or wrong. Please register or check your mobile number"},
                 status= status.HTTP_400_BAD_REQUEST
             )
 
@@ -79,7 +79,7 @@ class RegisterUser(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         data = request.data
         if data.get('organisation_type') == 'Startup' and data.get('qratenumber') == None:
-            return Response({"result":"StartUps Must Give QrateNumbers"})
+            return Response({"result":"Startups Must Give QrateNumber"},status=status.HTTP_400_BAD_REQUEST)
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()

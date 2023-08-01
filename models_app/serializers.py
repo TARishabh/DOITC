@@ -20,7 +20,7 @@ class RegistrationSerializer(serializers.ModelSerializer):
         if value:
             pattern = re.compile("^[6-9]\d{9}$")
             if not pattern.match(value):
-                raise serializers.ValidationError("Phone Number Not accepted")
+                raise serializers.ValidationError("Please provide a valid phone number with 10 digits, without any leading 0 or +91 country code.")
         return value
 
 class QuestionSerializer(serializers.ModelSerializer):

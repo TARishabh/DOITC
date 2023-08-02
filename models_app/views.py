@@ -28,14 +28,19 @@ config = {
     "databaseURL":str(databaseURL)
 }
 
-def responsegenerator(status,results=None,message=None,errors=None):
-    response = {
-        "statusCode": status,
-        "results": results,
-        "message": message,
-        "errors":errors
-        }
-    return response
+def responsegenerator(status, results=None, message=None, errors=None):
+    response_data = {"statusCode": status}
+
+    if results is not None:
+        response_data["results"] = results
+
+    if message is not None:
+        response_data["message"] = message
+
+    if errors is not None:
+        response_data["errors"] = errors
+
+    return response_data
 
 firebase=pyrebase.initialize_app(config)
 authe = firebase.auth()

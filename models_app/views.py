@@ -28,6 +28,14 @@ config = {
     "databaseURL":str(databaseURL)
 }
 
+def responsegenerator(status,results=None,message=None,errors=None):
+    response = {
+        "statusCode": status,
+        "results": results,
+        "message": message,
+        "errors":errors
+        }
+    return response
 
 firebase=pyrebase.initialize_app(config)
 authe = firebase.auth()
@@ -60,16 +68,15 @@ class LoginUser(APIView):
             response_data = serializer.data
             response_data['email'] = user.email
             print(serializer.data)
-            return Response({
-                "results":response_data,
-                "tokens":response
-                },status=status.HTTP_200_OK)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=response_data,)
+            actual_response['tokens'] = response
+            print(actual_response)
+            # pdb.set_trace()
+            return Response(actual_response)
         
         except User.DoesNotExist:
-            return Response(
-                {"message":"Mobile number is not registered or wrong. Please register or check your mobile number"},
-                status= status.HTTP_400_BAD_REQUEST
-            )
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Mobile number is not registered or wrong. Please register or check your mobile number")
+            return Response(actual_response)
 
 
 class RegisterUser(viewsets.ModelViewSet):
@@ -83,12 +90,10 @@ class RegisterUser(viewsets.ModelViewSet):
         serializer = RegistrationSerializer(data=data)
         if serializer.is_valid():
             serializer.save()
-            return Response({
-                "status":True,
-                "message":"User Registered Successfully",
-                "results":serializer.data
-            },status=status.HTTP_201_CREATED)
-        return Response({"results":serializer.errors},status=status.HTTP_400_BAD_REQUEST)
+            actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
+            return Response(actual_response)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
+        return Response(actual_response)
 
 
 class QuestionViewSet(viewsets.ModelViewSet):
@@ -110,8 +115,10 @@ class QuestionViewSet(viewsets.ModelViewSet):
                 'auditorium':question_with_related_objects.auditorium,
             }
             test = database.child('question').child(str(saved_serializer.id)).set(data)
-            return Response({"message":"Question Submitted Successfully","results":serializer.data},status=status.HTTP_201_CREATED)
-        return Response({"message":"Something Went Wrong"},status=status.HTTP_400_BAD_REQUEST)
+            actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
+            return Response(actual_response)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
+        return Response(actual_response)
 
 
 @api_view(['POST'])
@@ -123,14 +130,17 @@ def listpolls(request):
         try:
             poll = Poll.objects.prefetch_related('polloptions_set').get(id=poll_id)
             serializer = PollSerializer(poll)
-            return Response({"results":serializer.data},status=status.HTTP_200_OK)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
         except Poll.DoesNotExist:
-            return Response({'message': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Poll not found')
+            return Response(actual_response)
     else:
         auditorium = data.get('auditorium')
         polls = Poll.objects.filter(auditorium=auditorium).prefetch_related('polloptions_set')
         serializer = PollSerializer(polls, many=True)
-        return Response({"results":serializer.data},status=status.HTTP_200_OK)
+        actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+        return Response(actual_response)
 
 @api_view(['POST'])
 def listquestions(request):
@@ -141,15 +151,18 @@ def listquestions(request):
         try:
             question = Question.objects.get(id=int(question_id))
             serializer = QuestionSerializer(question,many=False)
-            return Response({"results":serializer.data},status=status.HTTP_200_OK)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
         except Question.DoesNotExist:
-            return Response({'message': 'Poll not found'}, status=status.HTTP_400_BAD_REQUEST)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Question not found')
+            return Response(actual_response)
 
     auditorium = data.get('auditorium')
     # questions_audi = Question.objects.filter(auditorium=auditorium).select_related('user')
     questions_audi = Question.objects.filter(auditorium=auditorium)
     serializer = QuestionSerializer(questions_audi,many=True)
-    return Response({"results":serializer.data},status=status.HTTP_200_OK)
+    actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+    return Response(actual_response)
 
 @api_view(['POST'])
 def submitpoll(request):
@@ -161,9 +174,10 @@ def submitpoll(request):
         poll = serializer.validated_data['poll']
 
         if PollAnswer.objects.filter(user=user, poll=poll).exists():
-            return Response({"message": "You have already submitted this poll"}, status=status.HTTP_400_BAD_REQUEST)
-
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="You have already submitted this poll")
+            return Response(actual_response)
         serializer.save()
-        return Response({"message": "Poll Submitted Successfully", "results": serializer.data}, status=status.HTTP_201_CREATED)
-
-    return Response({"results":serializer.errors},status=status.HTTP_400_BAD_REQUEST)
+        actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Poll Submitted Successfully")
+        return Response(actual_response)
+    actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
+    return Response(actual_response)

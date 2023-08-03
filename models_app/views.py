@@ -91,7 +91,8 @@ class RegisterUser(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         data = request.data
         if data.get('organisation_type') == 'Startup' and data.get('qratenumber') == None:
-            return Response({"message":"Startups Must Give QrateNumber"},status=status.HTTP_400_BAD_REQUEST)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Startups Must Give QrateNumber")
+            return Response(actual_response)
         serializer = RegistrationSerializer(data=data)
         if serializer.is_valid():
             serializer.save()

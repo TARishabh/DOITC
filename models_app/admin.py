@@ -259,6 +259,19 @@ class PollAdmin(admin.ModelAdmin):
     def save_model(self, request, obj, form, change):
         created_obj = self.returning_save_model(request, obj, form, change)
         self.created_poll_id = created_obj.id
+        
+        if change and 'status' in form.changed_data and obj.status == 'Inactive':
+            options_list = []
+            poll_options = PollOptions.objects.filter(poll=obj)
+            actual_path = f'polls/{obj.id}/'
+            test = database.child(actual_path).get().val()
+            options_list = [{"id": option.id, "text": option.options_text, "count": PollAnswer.objects.filter(poll_options=option).count()} for option in poll_options]
+            # for option in poll_options:
+            #     option_count = PollAnswer.objects.filter(poll_options=option).count()
+            #     test = {"id":option.id,"text":option.options_text,"count":option_count}
+            #     options_list.append(test)
+            options_update = database.child(actual_path).update({"options":options_list})
+
         return created_obj
     
     def get_form(self, request, obj=None, **kwargs):
@@ -270,6 +283,8 @@ class PollAdmin(admin.ModelAdmin):
     def save_related(self, request, form, formsets, change):
         super().save_related(request, form, formsets, change)
         if hasattr(self, 'created_poll_id'):
+            if change and 'status' in form.changed_data:
+                return 
             # poll_options_related = PollOptions.objects.select_related('poll').filter(poll=self.created_poll_id)
             options_list = []
             poll_options = PollOptions.objects.filter(poll=self.created_poll_id)

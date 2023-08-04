@@ -271,6 +271,7 @@ class PollAdmin(admin.ModelAdmin):
             #     test = {"id":option.id,"text":option.options_text,"count":option_count}
             #     options_list.append(test)
             options_update = database.child(actual_path).update({"options":options_list})
+            status_update = database.child(actual_path).update({"status":'Inactive'})
 
         return created_obj
     

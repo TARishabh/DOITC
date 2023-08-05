@@ -11,10 +11,15 @@ class AnalyticsMiddleware(MiddlewareMixin):
         path = request.path
         date = datetime.now().date()
         time = datetime.now().time()
-        if ('admin') in path or ('static') in path or ('/*') in path or ('/favicon.ico') in path:
+        if ('register_user/' not in path) or ('ask_questions/' not in path) or ('list_polls/' not in path) or ('login_user/' not in path) or ('list_questions/' not in path) or ('submitpoll/' not in path):
             pass
         else:
             Analytics.objects.create(user=user, api=path,date=date,time=time)
+
+
+        # if ('admin') in path or ('static') in path or ('/*') in path or ('/favicon.ico') in path:
+        #     pass
+        # else:
 
 
 

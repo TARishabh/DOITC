@@ -18,3 +18,4 @@ class AnalyticsMiddleware:
             pass
         else:
             Analytics.objects.create(user=user, api=path,date=date,time=time)
+        return response

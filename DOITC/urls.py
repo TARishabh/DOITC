@@ -20,7 +20,7 @@ from models_app import views
 
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('', admin.site.urls),
     path('login_user/',views.LoginUser.as_view()),
     path('register_user/', views.RegisterUser.as_view({'post':'create'})),
     path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),

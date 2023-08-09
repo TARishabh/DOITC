@@ -28,7 +28,7 @@ load_dotenv(str(CONFIG_DIR)+'/'+'.env')
 SECRET_KEY = 'django-insecure-urg)h4u@0_^5(o%lbrq!^+s^*9n^_8*l7k1^r%@*^2ihnd#ey_'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 # ALLOWED_HOSTS = ['65.2.140.126','127.0.0.1']
 ALLOWED_HOSTS = ['*']

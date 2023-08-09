@@ -44,6 +44,7 @@ CORS_ALLOW_METHODS = [
     "POST",
     "PUT",
 ]
+CSRF_TRUSTED_ORIGINS = ['https://admin.doitcevent.puertevisual.com/','https://doitcevent.puertevisual.com/']
 # Application definition
 
 INSTALLED_APPS = [

@@ -17,10 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path,include
 from models_app import views
-
+from django.shortcuts import redirect
 
 urlpatterns = [
-    path('', admin.site.urls),
+    path('', lambda request: redirect('admin/')),  # Redirect to admin panel
+    path('admin/', admin.site.urls),
     path('login_user/',views.LoginUser.as_view()),
     path('register_user/', views.RegisterUser.as_view({'post':'create'})),
     path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),

@@ -55,8 +55,8 @@ def get_tokens_for_user(user):
         'access': str(refresh.access_token),
     }
 
-@csrf_exempt
 class LoginUser(APIView):
+    @csrf_exempt
     def post(self,request):
         data = request.data
         phone_number = data.get('phone_number')
@@ -84,11 +84,11 @@ class LoginUser(APIView):
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Mobile number is not registered or wrong. Please register or check your mobile number")
             return Response(actual_response)
 
-@csrf_exempt
 class RegisterUser(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = RegistrationSerializer
 
+    @csrf_exempt
     def create(self, request, *args, **kwargs):
         data = request.data
         if data.get('organisation_type') == 'Startup' and data.get('qratenumber') == None:
@@ -102,11 +102,11 @@ class RegisterUser(viewsets.ModelViewSet):
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
 
-@csrf_exempt
+
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-
+    @csrf_exempt
     def create(self, request, *args, **kwargs):
         data = request.data
         serializer = QuestionSerializer(data=data)

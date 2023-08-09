@@ -13,6 +13,7 @@ import pdb
 import pyrebase
 from DOITC.settings import password
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
+from django.views.decorators.csrf import csrf_exempt
 
 # Create your views here.
 #TODO ANONYMOUS USER IN ANALYTICS, EMAIL DURING LOGIN
@@ -54,7 +55,7 @@ def get_tokens_for_user(user):
         'access': str(refresh.access_token),
     }
 
-
+@csrf_exempt
 class LoginUser(APIView):
     def post(self,request):
         data = request.data
@@ -83,7 +84,7 @@ class LoginUser(APIView):
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Mobile number is not registered or wrong. Please register or check your mobile number")
             return Response(actual_response)
 
-
+@csrf_exempt
 class RegisterUser(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = RegistrationSerializer
@@ -101,7 +102,7 @@ class RegisterUser(viewsets.ModelViewSet):
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
 
-
+@csrf_exempt
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
@@ -126,7 +127,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
 
-
+@csrf_exempt
 @api_view(['POST'])
 def listpolls(request):
     data = request.data
@@ -147,7 +148,7 @@ def listpolls(request):
         serializer = PollSerializer(polls, many=True)
         actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
         return Response(actual_response)
-
+@csrf_exempt
 @api_view(['POST'])
 def listquestions(request):
     data = request.data
@@ -169,7 +170,7 @@ def listquestions(request):
     serializer = QuestionSerializer(questions_audi,many=True)
     actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
     return Response(actual_response)
-
+@csrf_exempt
 @api_view(['POST'])
 def submitpoll(request):
     data = request.data

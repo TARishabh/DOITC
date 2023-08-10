@@ -14,8 +14,30 @@ class AnalyticsMiddleware:
         path = request.path
         date = datetime.now().date()
         time = datetime.now().time()
-        if ('register_user/' not in path) or ('ask_questions/' not in path) or ('list_polls/' not in path) or ('login_user/' not in path) or ('list_questions/' not in path) or ('submitpoll/' not in path):
-            pass
-        else:
-            Analytics.objects.create(user=user, api=path,date=date,time=time)
+        url_actions = {
+            '/register_user/': 'register_user',
+            '/login_user/': 'login_user',
+            '/ask_questions/': 'ask_questions',
+            '/list_polls/': 'list_polls',
+            '/list_questions/': 'list_questions',
+            '/submitpoll/': 'submitpoll'
+        }
+        action = url_actions.get(path, None)
+        if action:
+            Analytics.objects.create(user=user, api=path, date=date, time=time)
         return response
+        # if '/register_user/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # elif '/login_user/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # elif '/ask_questions/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # elif '/list_polls/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # elif '/list_questions/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # elif 'submitpoll/' in path:
+        #     Analytics.objects.create(user=user, api=path,date=date,time=time)
+        # else:
+        #     pass
+        # return response

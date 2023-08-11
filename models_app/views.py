@@ -73,10 +73,8 @@ class LoginUser(APIView):
             serializer = LoginSerializer(user)
             response_data = serializer.data
             response_data['email'] = user.email
-            print(serializer.data)
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=response_data,)
             actual_response['tokens'] = response
-            print(actual_response)
             # pdb.set_trace()
             return Response(actual_response)
         

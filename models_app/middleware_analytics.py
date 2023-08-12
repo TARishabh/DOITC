@@ -11,7 +11,7 @@ class AnalyticsMiddleware:
         response = self.get_response(request)
         # user = request.user.email if request.user.email else request.user
         user = request.user
-        print(request.user)
+        # pdb.set_trace()
         path = request.path
         date = datetime.now().date()
         time = datetime.now().time()

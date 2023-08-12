@@ -9,7 +9,9 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
 import pdb
+from rest_framework.decorators import permission_classes
 import pyrebase
 from DOITC.settings import password
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
@@ -94,8 +96,11 @@ class RegisterUser(viewsets.ModelViewSet):
             return Response(actual_response)
         serializer = RegistrationSerializer(data=data)
         if serializer.is_valid():
-            serializer.save()
+            test = serializer.save()
+            user = User.objects.get(id=int(test.id))
+            response = get_tokens_for_user(user)
             actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
+            actual_response['tokens'] = response
             return Response(actual_response)
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
@@ -104,8 +109,10 @@ class RegisterUser(viewsets.ModelViewSet):
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
+    permission_classes = [IsAuthenticated]
     @csrf_exempt
     def create(self, request, *args, **kwargs):
+        # pdb.set_trace()
         data = request.data
         serializer = QuestionSerializer(data=data)
         if serializer.is_valid():
@@ -170,6 +177,7 @@ def listquestions(request):
     return Response(actual_response)
 @csrf_exempt
 @api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def submitpoll(request):
     data = request.data
     serializer = PollAnswerSerializer(data=data)

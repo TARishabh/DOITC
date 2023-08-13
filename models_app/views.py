@@ -1,4 +1,4 @@
-from models_app.models import User,Question,Answer,Poll,PollAnswer
+from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
@@ -77,6 +77,7 @@ class LoginUser(APIView):
             response_data['email'] = user.email
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=response_data,)
             actual_response['tokens'] = response
+            Analytics.objects.create(user=str(user),api='/login_user/')
             return Response(actual_response)
         
         except User.DoesNotExist:
@@ -100,6 +101,7 @@ class RegisterUser(viewsets.ModelViewSet):
             response = get_tokens_for_user(user)
             actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
             actual_response['tokens'] = response
+            Analytics.objects.create(user=str(user),api='/register_user/')
             return Response(actual_response)
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
@@ -108,7 +110,7 @@ class RegisterUser(viewsets.ModelViewSet):
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-    permission_classes = [IsAuthenticated]
+    # permission_classes = [IsAuthenticated]
     @csrf_exempt
     def create(self, request, *args, **kwargs):
         # pdb.set_trace()
@@ -128,6 +130,8 @@ class QuestionViewSet(viewsets.ModelViewSet):
                 }
                 test = database.child('question').child(str(saved_serializer.id)).set(data)
                 actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
+                user = User.objects.get(id=saved_serializer.user.id)
+                Analytics.objects.create(user=str(user),api='/ask_questions/')
                 return Response(actual_response)
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
             return Response(actual_response)
@@ -180,7 +184,7 @@ def listquestions(request):
     return Response(actual_response)
 @csrf_exempt
 @api_view(['POST'])
-@permission_classes([IsAuthenticated])
+# @permission_classes([IsAuthenticated])
 def submitpoll(request):
     data = request.data
     serializer = PollAnswerSerializer(data=data)
@@ -192,8 +196,10 @@ def submitpoll(request):
         if PollAnswer.objects.filter(user=user, poll=poll).exists():
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="You have already submitted this poll")
             return Response(actual_response)
-        serializer.save()
+        saved_serializer = serializer.save()
         actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Poll Submitted Successfully")
+        user = User.objects.get(id=saved_serializer.user.id)
+        Analytics.objects.create(user=str(user),api='/submitpoll/')
         return Response(actual_response)
     actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
     return Response(actual_response)

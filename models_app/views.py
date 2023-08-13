@@ -33,7 +33,7 @@ config = {
 
 def responsegenerator(status, results=None, message=None, errors=None):
     response_data = {"statusCode": status}
-
+    
     if results is not None:
         response_data["results"] = results
 
@@ -77,7 +77,6 @@ class LoginUser(APIView):
             response_data['email'] = user.email
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=response_data,)
             actual_response['tokens'] = response
-            # pdb.set_trace()
             return Response(actual_response)
         
         except User.DoesNotExist:
@@ -113,24 +112,28 @@ class QuestionViewSet(viewsets.ModelViewSet):
     @csrf_exempt
     def create(self, request, *args, **kwargs):
         # pdb.set_trace()
-        data = request.data
-        serializer = QuestionSerializer(data=data)
-        if serializer.is_valid():
-            saved_serializer = serializer.save()
-            question_with_related_objects = Question.objects.get(id=saved_serializer.id)
+        try:
+            data = request.data
+            serializer = QuestionSerializer(data=data)
+            if serializer.is_valid():
+                saved_serializer = serializer.save()
+                question_with_related_objects = Question.objects.get(id=saved_serializer.id)
 
-            data = {
-                'id': question_with_related_objects.id,
-                'user': question_with_related_objects.user.id,
-                'email':question_with_related_objects.user.email,
-                'text': question_with_related_objects.text,
-                'auditorium':question_with_related_objects.auditorium,
-            }
-            test = database.child('question').child(str(saved_serializer.id)).set(data)
-            actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
+                data = {
+                    'id': question_with_related_objects.id,
+                    'user': question_with_related_objects.user.id,
+                    'email':question_with_related_objects.user.email,
+                    'text': question_with_related_objects.text,
+                    'auditorium':question_with_related_objects.auditorium,
+                }
+                test = database.child('question').child(str(saved_serializer.id)).set(data)
+                actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
+                return Response(actual_response)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
             return Response(actual_response)
-        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
-        return Response(actual_response)
+        except Exception as e:
+            print(e)
+            pass
 
 @csrf_exempt
 @api_view(['POST'])

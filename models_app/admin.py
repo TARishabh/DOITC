@@ -1,6 +1,6 @@
 from typing import Any
 from django.contrib import admin
-from models_app.models import User, Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics
+from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium
 from django.http import HttpResponse
 import csv
 import pyrebase
@@ -48,15 +48,16 @@ def download_user_data(modeladmin, request, queryset):
     response = HttpResponse(content_type='text/csv')
     response['Content-Disposition'] = 'attachment; filename="user_data.csv"'
 
-    field_names = ['id', 'phone_number', 'email', 'organisation_type', 'qratenumber']
+    field_names = ['id', 'email']
 
     writer = csv.DictWriter(response, fieldnames=field_names)
     writer.writeheader()
 
     for user in queryset:
-        writer.writerow({'id': user.id, 'phone_number': user.phone_number,
-                        'email': user.email, 'organisation_type': user.organisation_type,
-                        'qratenumber': user.qratenumber})
+        # writer.writerow({'id': user.id, 'phone_number': user.phone_number,
+        #                 'email': user.email, 'organisation_type': user.organisation_type,
+        #                 'qratenumber': user.qratenumber})
+        writer.writerow({'id': user.id,'email': user.email,})
 
     return response
 
@@ -155,17 +156,43 @@ def download_analytics_data(modeladmin, request, queryset):
 download_analytics_data.short_description = 'Download Selected Analytics Data'
 
 class UserAdmin(admin.ModelAdmin):
-    list_display = ['id','phone_number', 'email', 'organisation_type', 'qratenumber']
-    list_filter = ['phone_number', 'email', 'organisation_type', 'qratenumber']
-    search_fields = ['phone_number', 'email', 'organisation_type', 'qratenumber']
+    list_display = ['id', 'email']
+    list_filter = ['email',]
+    search_fields = ['email',]
     actions = [download_user_data]
 
 admin.site.register(User,UserAdmin)
 
+class FriendsAdmin(admin.ModelAdmin):
+    list_display = ['id','user_id','friend_id']
+
+admin.site.register(Friends,FriendsAdmin)
+
+class EventAdmin(admin.ModelAdmin):
+    list_display = ['id','event_name']
+
+admin.site.register(Event,EventAdmin)
+
+class KeynoteSpeakerAdmin(admin.ModelAdmin):
+    list_display = ['id','name','event_id']
+    
+admin.site.register(KeynoteSpeaker,KeynoteSpeakerAdmin)
+
+class EventUserBridgeAdmin(admin.ModelAdmin):
+    list_display = ['id','event_id','user_id']
+
+admin.site.register(EventUserBridge,EventUserBridgeAdmin)
+
+class AuditoriumAdmin(admin.ModelAdmin):
+    list_display = ['id','event_id',]
+
+admin.site.register(Auditorium,AuditoriumAdmin)
+
+
 class QuestionAdmin(admin.ModelAdmin):
-    list_display = ['id','user','text','auditorium',]
-    list_filter = ['user','text','auditorium']
-    search_fields = ['id','text','auditorium']
+    list_display = ['id','user','text','auditorium_id',]
+    list_filter = ['user','text','auditorium_id']
+    search_fields = ['id','text','auditorium_id']
     actions = [download_question_data]
     form = QuestionForm
 
@@ -247,7 +274,7 @@ class PollOptionsInline(admin.TabularInline):
 
 
 class PollAdmin(admin.ModelAdmin):
-    list_display = ['id','user','question','auditorium']
+    list_display = ['id','user','question','auditorium_id']
     inlines = [PollOptionsInline]
     form = PollForm
 

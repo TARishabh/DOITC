@@ -6,23 +6,74 @@ from django import forms
 # Create your models here.
 
 class User(AbstractUser):
-    username = None
-    phone_number = models.CharField(max_length=13,unique=True)
+    name = models.CharField(max_length=50,null=False,blank=False)
     email = models.EmailField(unique=True)
-    organisation_type = models.CharField(max_length=50,choices=(('Student','Student'),('Entrepreneur','Entrepreneur'),('MSME','MSME'),('Startup','Startup')))
-    qratenumber = models.CharField(max_length=30,blank=True,null=True)
+    gender = models.CharField(max_length=20,choices=(('Male','Male'),('Female','Female'),('Other','Other'),('Prefer Not to Say','Prefer Not to Say')))
+    about = models.TextField(blank=True,null=True)
+    designation = models.CharField(max_length=200, null=True, blank=True)
+    location = models.CharField(max_length=125, null=True, blank=False)
+    industry = models.CharField(max_length=30,null=True,blank=False)
+    photo = models.ImageField(null=True,blank=True)
+    created_by =  models.ForeignKey('self', on_delete=models.CASCADE, related_name="user_deleted_by",null=True, blank=True)
+    created_time = models.DateTimeField(auto_now_add=True)
+    deleted_by = models.ForeignKey('self', on_delete=models.CASCADE,null=True,blank=False)
+    is_deleted = models.BooleanField(default=False ,null=True, blank=True)
+    deleted_on = models.DateTimeField(null=True, blank=True)
 
-    USERNAME_FIELD = 'phone_number'
+    USERNAME_FIELD = 'username'
     REQUIRED_FIELDS = ['email']
     objects = UserManager()
 
     def __str__(self):
-        return f'{self.id} , {self.phone_number}, {self.email}'
+        return f'{self.id} , {self.email}'
+    
+class Friends(models.Model):
+    user_id = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name='user_linked')
+    friend_id = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name='friend_linked')
+
+class Event(models.Model):
+    event_name = models.CharField(max_length = 100,blank=False,null=False)
+    organisation = models.CharField(max_length=50,choices=(('Student','Student'),('Entrepreneur','Entrepreneur'),('MSME','MSME'),('Startup','Startup')))
+    description = models.TextField()
+    start_date = models.DateField()
+    end_date = models.DateField()
+    eventpdf = models.FileField()
+    photo = models.ImageField()
+    coverphoto = models.ImageField()
+    created_by =  models.ForeignKey(User, on_delete=models.SET_NULL,null=True, blank=True)
+    created_time = models.DateTimeField(auto_now_add=True)
+    is_deleted = models.BooleanField(default=False ,null=True, blank=True)
+    
+    def __str__(self) -> str:
+        return f'{self.id},{self.event_name}'
+
+class KeynoteSpeaker(models.Model):
+    name = models.CharField(max_length = 100,blank=False,null=False) 
+    photo = models.ImageField()
+    doc = models.CharField(max_length=50)
+    event_id = models.ForeignKey(Event,on_delete=models.SET_NULL,null=True)
+    time = models.TimeField()
+    
+    def __str__(self) -> str:
+        return f'{self.id},{self.name}'
+
+class EventUserBridge(models.Model):
+    event_id = models.ForeignKey(Event,on_delete=models.SET_NULL,null=True)
+    user_id = models.ForeignKey(User,on_delete=models.SET_NULL,null=True)
+
+class Auditorium(models.Model):
+    event_id = models.ForeignKey(Event,on_delete=models.SET_NULL,null=True)
+    image = models.ImageField()
+    video_type = models.CharField(max_length=50)
+    video_url = models.URLField()
+    
+    def __str__(self) -> str:
+        return f'{self.id},{self.event_id}'
 
 class Question(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     text = models.TextField()
-    auditorium = models.CharField(max_length=100,choices=(('auditorium_1','auditorium_1'),('auditorium_2','auditorium_2')))
+    auditorium_id = models.ForeignKey(Auditorium,on_delete=models.SET_NULL,null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:
@@ -38,7 +89,7 @@ class Poll(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     question = models.TextField()
     status = models.CharField(max_length=30,choices=(('Active','Active'),('Inactive','Inactive'),('No_Status','No_Status')))
-    auditorium = models.CharField(max_length=100,choices=(('auditorium_1','auditorium_1'),('auditorium_2','auditorium_2')))
+    auditorium_id =  models.ForeignKey(Auditorium,on_delete=models.SET_NULL,null=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self) -> str:

@@ -15,19 +15,48 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path,include
-from models_app import views
+from django.urls import path,include,re_path
+from models_app.views import (
+    LoginUser,
+    RegisterUser,
+    FriendsViewSet,
+    EventViewSet,
+    AuditoriumViewSet,
+    QuestionViewSet,
+    listpolls,
+    listquestions,
+    submitpoll,
+    update_user_details
+)
 from django.shortcuts import redirect
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+    TokenRefreshView,
+    TokenVerifyView,
+)
+from models_app.router import events_router
+from rest_framework import routers
+router = routers.DefaultRouter()
+router.registry.extend(events_router.registry)
 
 urlpatterns = [
-    path('', lambda request: redirect('admin/')),  # Redirect to admin panel
+    # path('', lambda request: redirect('admin/')),  # Redirect to admin panel
     path('admin/', admin.site.urls),
-    path('login_user/',views.LoginUser.as_view()),
-    path('register_user/', views.RegisterUser.as_view({'post':'create'})),
-    path('ask_questions/', views.QuestionViewSet.as_view({'post':'create'})),
-    path('list_polls/',views.listpolls),
-    path('list_questions/',views.listquestions),
-    path('submitpoll/',views.submitpoll),
+    path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/token/verify/', TokenVerifyView.as_view(), name='token_verify'),
+    path('login_user/',LoginUser.as_view()),
+    path('register_user/', RegisterUser.as_view({'post':'create'})),
+    re_path('doitc/', include(router.urls)),
+    path('user_details/',update_user_details),
+    path('doitc/event/view_event/<int:pk>/', EventViewSet.as_view({'get': 'view_event'}), name='view-event'),
+    path('doitc/event/join_event/<int:pk>/',EventViewSet.as_view({'post':'join_event'}),name='join-event'),
+    path('doitc/auditorium/enter_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'enter_auditorium'}),name='enter auditorium'),
+    path('doitc/auditorium/get_people_in_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'get_people_in_auditorium'}),name='get-people'),
+    path('ask_questions/', QuestionViewSet.as_view({'post':'create'})),
+    path('list_polls/',listpolls),
+    path('list_questions/',listquestions),
+    path('submitpoll/',submitpoll),
     path("__debug__/", include("debug_toolbar.urls")),
 ]
 

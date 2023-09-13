@@ -1,21 +1,25 @@
-from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics
+from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics,Event,EventUserBridge,Friends,Auditorium
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer
+from models_app.serializers import AuditoriumSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 import pdb
-from rest_framework.decorators import permission_classes
+from rest_framework.decorators import permission_classes,authentication_classes
 import pyrebase
-from DOITC.settings import password
+# from DOITC.settings import password
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
 from django.views.decorators.csrf import csrf_exempt
+from django.db.models import BooleanField, Case, When, Value,IntegerField
+from rest_framework.permissions import IsAuthenticated
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
 
 # Create your views here.
 #TODO ANONYMOUS USER IN ANALYTICS, EMAIL DURING LOGIN
@@ -46,6 +50,7 @@ def responsegenerator(status, results=None, message=None, errors=None):
     return response_data
 
 firebase=pyrebase.initialize_app(config)
+print(firebase)
 authe = firebase.auth()
 database=firebase.database()
 
@@ -57,20 +62,36 @@ def get_tokens_for_user(user):
         'access': str(refresh.access_token),
     }
 
+def normalize_email(email):
+    """
+    Normalize the email address by lowercasing the domain part of it.
+    """
+    email = email or ""
+    try:
+        email_name, domain_part = email.strip().rsplit("@", 1)
+    except ValueError:
+        pass
+    else:
+        email = email_name + "@" + domain_part.lower()
+    return email
+
 class LoginUser(APIView):
     @csrf_exempt
     def post(self,request):
         data = request.data
-        phone_number = data.get('phone_number')
+        email = data.get('email')
+        password = data.get('password')
         try:
-            user = User.objects.get(phone_number=str(phone_number))
-            # auth = authenticate(phone_number=phone_number,password=password)
-            # print(auth)
-            # if auth is None:
-                # return Response(    
-                    # {"results":"Please Check Email, Username or Password."},
-                    # status=status.HTTP_400_BAD_REQUEST
-                # )
+            email = normalize_email(email)
+            user = User.objects.get(email=email)
+            username = user.username
+            auth = authenticate(username=username,password=password)
+            print(auth)
+            if auth is None:
+                return Response(    
+                    {"results":"Please Check Email, Username or Password."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
             response = get_tokens_for_user(user)
             serializer = LoginSerializer(user)
             response_data = serializer.data
@@ -91,9 +112,6 @@ class RegisterUser(viewsets.ModelViewSet):
     @csrf_exempt
     def create(self, request, *args, **kwargs):
         data = request.data
-        if data.get('organisation_type') == 'Startup' and data.get('qratenumber') == None:
-            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Startups Must Give QrateNumber")
-            return Response(actual_response)
         serializer = RegistrationSerializer(data=data)
         if serializer.is_valid():
             test = serializer.save()
@@ -106,27 +124,195 @@ class RegisterUser(viewsets.ModelViewSet):
         actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
 
+class EventViewSet(viewsets.ModelViewSet):
+    queryset = Event.objects.all()
+    serializer_class = EventSerializer
+    http_method_names = ['get','post']
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        user_id = self.request.user.id
+        event_user_queryset = EventUserBridge.objects.select_related('event_id').filter(user_id=int(user_id))
+        registered_event_ids = [i.event_id.id for i in event_user_queryset]
+        queryset = Event.objects.all()
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        user_id = self.request.query_params.get('user_id')
+        queryset = self.get_queryset()
+        registered_event_ids = EventUserBridge.objects.filter(user_id=user_id).values_list('event_id', flat=True)
+        queryset = sorted(queryset, key=lambda event: event.id in registered_event_ids, reverse=True)
+        serializer = self.get_serializer(queryset, many=True,context={'event_ids': registered_event_ids})
+        actual_response = responsegenerator(status=status.HTTP_200_OK, results=serializer.data)
+        return Response(actual_response)
+
+    @action(detail=False, methods=['POST'], name='Join Event')
+    def join_event(self, request, *args, **kwargs):
+        user_id = self.request.user.id
+        event_id = self.kwargs['pk'] 
+
+        if user_id is not None:
+            # This is to check if the user is already registered for the event
+            if not EventUserBridge.objects.filter(user_id=user_id, event_id=event_id).exists():
+                # Create a new EventUserBridge record if not exists
+                event_fetch = Event.objects.get(id=event_id)
+                user_fetch = User.objects.get(id=user_id)
+                EventUserBridge.objects.create(user_id=user_fetch, event_id=event_fetch)
+                serializer = EventSerializer(event_fetch,many=False)
+                actual_response = responsegenerator(status=status.HTTP_201_CREATED, message='You have successfully joined the event.',results=serializer.data)
+                return Response(actual_response)
+            else:
+                actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST, message='You are already registered for this event.')
+                return Response(actual_response)
+        else:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST, message='user_id is required.')
+            return Response(actual_response)
+    @action(detail=False, methods=['GET'], name='View Event')
+    def view_event(self, request, *args, **kwargs):
+        event_id = self.kwargs['pk']
+        try:
+            event = Event.objects.get(id=int(event_id))
+            serializer = EventSerializer(event,many=False)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        except Event.DoesNotExist:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='No event found with this id')
+            return Response(actual_response)
+
+class FriendsViewSet(viewsets.ModelViewSet):
+    queryset = Friends.objects.all()
+    serializer_class = FriendsSerializer
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    def list(self, request, *args, **kwargs):
+        user_id = self.request.user.id
+        queryset = Friends.objects.filter(user_id=user_id)
+        serializer = FriendsSerializer(queryset, many=True)
+        return Response(serializer.data)
+
+    def destroy(self, request, *args, **kwargs):
+        user_id = self.request.user.id
+        friend_id = self.request.query_params.get('friend_id')
+        try:
+            queryset = Friends.objects.delete(user_id=user_id,friend_id=friend_id)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,message='Unfriend Successfully')
+            return Response(actual_response)
+        except Friends.DoesNotExist:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='No such Friend Found')
+            return Response(actual_response)
+    
+    @action(detail=False,methods=['GET'],name='Friend Details')
+    def friend_detail(self,request,*args,**kwargs):
+        user_id = self.request.user.id
+        friend_id = self.request.query_params.get('friend_id')
+        try:
+            try:
+                verify_if_friend = Friends.objects.get(user_id=user_id,friend_id=friend_id)
+            except:
+                actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='No such Friend Found')
+                return Response(actual_response)
+            queryset = User.objects.get(id=int(friend_id))
+            serializer = FriendProfileSerializer(queryset,many=False)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+
+        except User.DoesNotExist:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='No such Friend Found')
+            return Response(actual_response)
+
+@api_view(['POST','PUT','GET','PATCH'])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
+def update_user_details(request):
+    user = request.user
+    user_id = request.data.get('user_id')
+    if user.id != int(user_id):
+        actual_response = responsegenerator(status=status.HTTP_403_FORBIDDEN,message='Something Went Wrong')
+        return Response(actual_response)
+    
+    serializer = FriendProfileSerializer(user,data=request.data,partial=True)
+    if serializer.is_valid():
+        serializer.save()
+        actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+        return Response(actual_response)
+    actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
+    return Response(actual_response)
+        
+
+    
+
+class AuditoriumViewSet(viewsets.ModelViewSet):
+    queryset = Auditorium.objects.all()
+    serializer_class = AuditoriumSerializer
+    http_method_names = ['get']
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        user_id = self.request.user.id
+        event_ids = EventUserBridge.objects.filter(user_id=user_id).values_list('event_id')
+        queryset = queryset.filter(event_id__in=event_ids)
+        return queryset
+    
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        serializer = self.get_serializer(queryset, many=True)
+        actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+        return Response(actual_response)
+    
+    @action(detail=False, methods=['GET'], name='Enter Event')
+    def enter_auditorium(self, request, *args, **kwargs):
+        audi_id = self.kwargs['pk']
+        try:
+            auditorium_fetch = Auditorium.objects.get(id=int(audi_id))
+            serializer = AuditoriumSerializer(auditorium_fetch,many=False)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        except Auditorium.DoesNotExist:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Invalid Auditorium id')
+            return Response(actual_response)
+        
+    @action(detail=False,methods=['GET'],name='Get People')
+    def get_people_in_auditorium(self, request, *args, **kwargs):
+        try:
+            audi_id = self.kwargs['pk']
+            auditorium_fetch = Auditorium.objects.get(id=int(audi_id))
+            event_id = auditorium_fetch.event_id.id
+            people_bridge = EventUserBridge.objects.filter(event_id=event_id).values_list('user_id')
+            people = User.objects.filter(id__in=people_bridge)
+            serializer = FriendProfileSerializer(people,many=True)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        except Exception as e:
+            print(e)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Auditorium I'd can't be None")
+            return Response(actual_response)
 
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    
     @csrf_exempt
     def create(self, request, *args, **kwargs):
-        # pdb.set_trace()
         try:
             data = request.data
+            auditorium = data.get('auditorium_id')
+            data['auditorium_id'] = Auditorium.objects.get(id=int(auditorium))
             serializer = QuestionSerializer(data=data)
             if serializer.is_valid():
                 saved_serializer = serializer.save()
                 question_with_related_objects = Question.objects.get(id=saved_serializer.id)
-
                 data = {
                     'id': question_with_related_objects.id,
                     'user': question_with_related_objects.user.id,
                     'email':question_with_related_objects.user.email,
                     'text': question_with_related_objects.text,
-                    'auditorium':question_with_related_objects.auditorium,
+                    'auditorium_id':question_with_related_objects.auditorium_id,
                 }
                 test = database.child('question').child(str(saved_serializer.id)).set(data)
                 actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
@@ -137,10 +323,14 @@ class QuestionViewSet(viewsets.ModelViewSet):
             return Response(actual_response)
         except Exception as e:
             print(e)
-            pass
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Something Went Wrong')
+            return Response(actual_response)
+            
 
 @csrf_exempt
 @api_view(['POST'])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
 def listpolls(request):
     data = request.data
     poll_id = data.get('poll')
@@ -162,6 +352,8 @@ def listpolls(request):
         return Response(actual_response)
 @csrf_exempt
 @api_view(['POST'])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
 def listquestions(request):
     data = request.data
     question_id = data.get('question')
@@ -176,15 +368,17 @@ def listquestions(request):
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Question not found')
             return Response(actual_response)
 
-    auditorium = data.get('auditorium')
+    auditorium_id = data.get('auditorium_id')
     # questions_audi = Question.objects.filter(auditorium=auditorium).select_related('user')
-    questions_audi = Question.objects.filter(auditorium=auditorium)
+    questions_audi = Question.objects.filter(auditorium_id=auditorium_id)
     serializer = QuestionSerializer(questions_audi,many=True)
     actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
     return Response(actual_response)
+
 @csrf_exempt
 @api_view(['POST'])
-# @permission_classes([IsAuthenticated])
+@authentication_classes([JWTAuthentication])
+@permission_classes([IsAuthenticated])
 def submitpoll(request):
     data = request.data
     serializer = PollAnswerSerializer(data=data)

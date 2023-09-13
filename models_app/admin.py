@@ -324,7 +324,7 @@ class PollAdmin(admin.ModelAdmin):
                 'user': users_related.user.email,
                 'question': users_related.question,
                 'status': users_related.status,
-                'auditorium': users_related.auditorium,
+                'auditorium': users_related.auditorium_id.id,
                 'options':options_list
             }
             test = database.child('polls').child(str(self.created_poll_id)).set(data)

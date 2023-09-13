@@ -102,7 +102,7 @@ class LoginUser(APIView):
             return Response(actual_response)
         
         except User.DoesNotExist:
-            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Mobile number is not registered or wrong. Please register or check your mobile number")
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Email is not registered or wrong. Please register or check your Email")
             return Response(actual_response)
 
 class RegisterUser(viewsets.ModelViewSet):
@@ -139,7 +139,7 @@ class EventViewSet(viewsets.ModelViewSet):
         return queryset
 
     def list(self, request, *args, **kwargs):
-        user_id = self.request.query_params.get('user_id')
+        user_id = self.request.user.id
         queryset = self.get_queryset()
         registered_event_ids = EventUserBridge.objects.filter(user_id=user_id).values_list('event_id', flat=True)
         queryset = sorted(queryset, key=lambda event: event.id in registered_event_ids, reverse=True)
@@ -166,7 +166,7 @@ class EventViewSet(viewsets.ModelViewSet):
                 actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST, message='You are already registered for this event.')
                 return Response(actual_response)
         else:
-            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST, message='user_id is required.')
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST, message='event_id is required.')
             return Response(actual_response)
     @action(detail=False, methods=['GET'], name='View Event')
     def view_event(self, request, *args, **kwargs):
@@ -288,7 +288,7 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
             return Response(actual_response)
         except Exception as e:
             print(e)
-            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Auditorium I'd can't be None")
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Invalid Auditorium id")
             return Response(actual_response)
 
 class QuestionViewSet(viewsets.ModelViewSet):
@@ -301,8 +301,6 @@ class QuestionViewSet(viewsets.ModelViewSet):
     def create(self, request, *args, **kwargs):
         try:
             data = request.data
-            auditorium = data.get('auditorium_id')
-            data['auditorium_id'] = Auditorium.objects.get(id=int(auditorium))
             serializer = QuestionSerializer(data=data)
             if serializer.is_valid():
                 saved_serializer = serializer.save()
@@ -312,7 +310,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
                     'user': question_with_related_objects.user.id,
                     'email':question_with_related_objects.user.email,
                     'text': question_with_related_objects.text,
-                    'auditorium_id':question_with_related_objects.auditorium_id,
+                    'auditorium_id':question_with_related_objects.auditorium_id.id,
                 }
                 test = database.child('question').child(str(saved_serializer.id)).set(data)
                 actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="Question Submitted Successfully")
@@ -333,7 +331,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
 @permission_classes([IsAuthenticated])
 def listpolls(request):
     data = request.data
-    poll_id = data.get('poll')
+    poll_id = data.get('poll_id')
 
     if poll_id:
         try:
@@ -345,18 +343,19 @@ def listpolls(request):
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Poll not found')
             return Response(actual_response)
     else:
-        auditorium = data.get('auditorium')
-        polls = Poll.objects.filter(auditorium=auditorium).prefetch_related('polloptions_set')
+        auditorium_id = data.get('auditorium_id')
+        polls = Poll.objects.filter(auditorium_id=auditorium_id).prefetch_related('polloptions_set')
         serializer = PollSerializer(polls, many=True)
         actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
         return Response(actual_response)
+    
 @csrf_exempt
 @api_view(['POST'])
 @authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
 def listquestions(request):
     data = request.data
-    question_id = data.get('question')
+    question_id = data.get('question_id')
 
     if question_id:
         try:

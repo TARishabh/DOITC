@@ -258,7 +258,6 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
         return queryset
     
     def list(self, request, *args, **kwargs):
-        pdb.set_trace()
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
@@ -297,8 +296,8 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
         try:
             audi_id = self.kwargs['pk']
             event_id = Auditorium.objects.get(id=int(audi_id)).event_id.id
-            keynotespeaker = KeynoteSpeaker.objects.get(event_id=event_id)
-            serializer = KeynoteSpeakerSerializer(keynotespeaker,many=False)
+            keynotespeaker = KeynoteSpeaker.objects.filter(event_id=event_id)
+            serializer = KeynoteSpeakerSerializer(keynotespeaker,many=True)
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
             return Response(actual_response)
         except Exception as e:

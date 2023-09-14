@@ -227,18 +227,23 @@ class FriendsViewSet(viewsets.ModelViewSet):
 @permission_classes([IsAuthenticated])
 def update_user_details(request):
     user = request.user
-    user_id = request.data.get('user_id')
+    user_id = request.query_params.get('user_id')
+    
     if user.id != int(user_id):
         actual_response = responsegenerator(status=status.HTTP_403_FORBIDDEN,message='Something Went Wrong')
         return Response(actual_response)
-    
-    serializer = FriendProfileSerializer(user,data=request.data,partial=True)
-    if serializer.is_valid():
-        serializer.save()
-        actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+    try:
+        serializer = FriendProfileSerializer(user,data=request.data,partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
         return Response(actual_response)
-    actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
-    return Response(actual_response)
+    except Exception as e:
+        print(e)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Something Went Wrong')
+        return Response(actual_response)
         
 
     
@@ -249,13 +254,22 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
     http_method_names = ['get']
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
-    
+
+# vo audi jo us event id ke aur, user bhi us event ke andar registered hona chaiye
     def get_queryset(self):
         queryset = super().get_queryset()
+        event_id = self.request.query_params.get('event_id')
         user_id = self.request.user.id
-        event_ids = EventUserBridge.objects.filter(user_id=user_id).values_list('event_id')
-        queryset = queryset.filter(event_id__in=event_ids)
-        return queryset
+        try:
+            user_check_in_event = EventUserBridge.objects.get(event_id=event_id,user_id=user_id)
+            queryset = queryset.filter(event_id=event_id)
+            # event_ids = EventUserBridge.objects.filter(user_id=user_id).values_list('event_id')
+            # queryset = queryset.filter(event_id__in=event_ids)
+            return queryset
+        except Exception as e:
+            ids = [-999]
+            queryset = queryset.filter(id__in=ids)
+            return queryset
     
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())

@@ -119,6 +119,7 @@ DATABASES = {
     }
 }
 
+
 SIMPLE_JWT = {
     # how long the original token is valid for
     'ACCESS_TOKEN_LIFETIME': datetime.timedelta(days=5),
@@ -169,7 +170,11 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 # STATIC_ROOT = '/home/ubuntu/doitc_backend/static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
+MEDIA_ROOT = BASE_DIR
+
+MEDIA_URL = '/media/'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field

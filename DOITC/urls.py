@@ -62,6 +62,6 @@ urlpatterns = [
     path('list_questions/',listquestions),
     path('submitpoll/',submitpoll),
     path("__debug__/", include("debug_toolbar.urls")),
-]#+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 

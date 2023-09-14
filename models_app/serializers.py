@@ -1,4 +1,4 @@
-from models_app.models import User,Question,Answer,Poll,PollOptions,PollAnswer,Event,EventUserBridge,Friends,Auditorium
+from models_app.models import User,Question,Answer,Poll,PollOptions,PollAnswer,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker
 from rest_framework import serializers
 from DOITC.settings import password
 import re
@@ -73,6 +73,36 @@ class FriendsSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = Friends
         fields = ['id','user_id','friend_id','friend']
+
+class PeopleFriendsSerializer(serializers.ModelSerializer):
+    # friend = FriendProfileSerializer(source='friend_id')
+    details = serializers.SerializerMethodField()
+    is_friend = serializers.SerializerMethodField()
+    class Meta(object):
+        model = User
+        fields = ['id','is_friend','details']
+        
+    def get_is_friend(self, obj):
+        user_id = self.context['user_id']
+        if obj.id == user_id:
+            return True
+        try:
+            check_friend = Friends.objects.get(user_id=user_id,friend_id=obj.id)
+            return True
+        except Exception as e:
+            print(e)
+            return False
+    
+    def get_details(self,obj):
+        friend_details = User.objects.get(id=obj.id)
+        serializer = FriendProfileSerializer(friend_details,many=False)
+        return serializer.data
+
+        
+class KeynoteSpeakerSerializer(serializers.ModelSerializer):
+    class Meta(object):
+        model = KeynoteSpeaker
+        fields = ['id','name','photo','doc','event_id','time']
 
 class QuestionSerializer(serializers.ModelSerializer):
     class Meta(object):

@@ -36,6 +36,9 @@ from rest_framework_simplejwt.views import (
 )
 from models_app.router import events_router
 from rest_framework import routers
+from django.conf.urls.static import static
+from django.conf import settings
+
 router = routers.DefaultRouter()
 router.registry.extend(events_router.registry)
 
@@ -53,10 +56,12 @@ urlpatterns = [
     path('api/event/join_event/<int:pk>/',EventViewSet.as_view({'post':'join_event'}),name='join-event'),
     path('api/auditorium/enter_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'enter_auditorium'}),name='enter auditorium'),
     path('api/auditorium/get_people_in_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'get_people_in_auditorium'}),name='get-people'),
+    path('api/auditorium/get_keynote_speaker/<int:pk>/',AuditoriumViewSet.as_view({'get':'get_keynote_speaker'}),name='get-keynote-speaker'),
     path('ask_questions/', QuestionViewSet.as_view({'post':'create'})),
     path('list_polls/',listpolls),
     path('list_questions/',listquestions),
     path('submitpoll/',submitpoll),
     path("__debug__/", include("debug_toolbar.urls")),
-]
+]#+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
 

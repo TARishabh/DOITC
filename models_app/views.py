@@ -1,10 +1,10 @@
-from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics,Event,EventUserBridge,Friends,Auditorium
+from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import AuditoriumSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer
+from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
@@ -19,6 +19,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.db.models import BooleanField, Case, When, Value,IntegerField
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
+
 
 
 # Create your views here.
@@ -88,10 +89,8 @@ class LoginUser(APIView):
             auth = authenticate(username=username,password=password)
             print(auth)
             if auth is None:
-                return Response(    
-                    {"results":"Please Check Email, Username or Password."},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+                actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Please Check Email or Password.")
+                return Response(actual_response)
             response = get_tokens_for_user(user)
             serializer = LoginSerializer(user)
             response_data = serializer.data
@@ -190,7 +189,8 @@ class FriendsViewSet(viewsets.ModelViewSet):
         user_id = self.request.user.id
         queryset = Friends.objects.filter(user_id=user_id)
         serializer = FriendsSerializer(queryset, many=True)
-        return Response(serializer.data)
+        actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+        return Response(actual_response)
 
     def destroy(self, request, *args, **kwargs):
         user_id = self.request.user.id
@@ -258,6 +258,7 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
         return queryset
     
     def list(self, request, *args, **kwargs):
+        pdb.set_trace()
         queryset = self.filter_queryset(self.get_queryset())
         serializer = self.get_serializer(queryset, many=True)
         actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
@@ -278,17 +279,31 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
     @action(detail=False,methods=['GET'],name='Get People')
     def get_people_in_auditorium(self, request, *args, **kwargs):
         try:
+            user_id = request.user.id
             audi_id = self.kwargs['pk']
-            auditorium_fetch = Auditorium.objects.get(id=int(audi_id))
-            event_id = auditorium_fetch.event_id.id
+            event_id = Auditorium.objects.get(id=int(audi_id)).event_id.id
             people_bridge = EventUserBridge.objects.filter(event_id=event_id).values_list('user_id')
             people = User.objects.filter(id__in=people_bridge)
-            serializer = FriendProfileSerializer(people,many=True)
+            serializer = PeopleFriendsSerializer(people,many=True,context={'user_id': user_id})
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
             return Response(actual_response)
         except Exception as e:
             print(e)
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Invalid Auditorium id")
+            return Response(actual_response)
+
+    @action(detail=False,methods=['GET'],name='Get Keynote Speaker')
+    def get_keynote_speaker(self, request, *args, **kwargs):
+        try:
+            audi_id = self.kwargs['pk']
+            event_id = Auditorium.objects.get(id=int(audi_id)).event_id.id
+            keynotespeaker = KeynoteSpeaker.objects.get(event_id=event_id)
+            serializer = KeynoteSpeakerSerializer(keynotespeaker,many=False)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        except Exception as e:
+            print(e)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Something Went Wrong")
             return Response(actual_response)
 
 class QuestionViewSet(viewsets.ModelViewSet):

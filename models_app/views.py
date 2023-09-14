@@ -51,7 +51,7 @@ def responsegenerator(status, results=None, message=None, errors=None):
     return response_data
 
 firebase=pyrebase.initialize_app(config)
-print(firebase)
+
 authe = firebase.auth()
 database=firebase.database()
 

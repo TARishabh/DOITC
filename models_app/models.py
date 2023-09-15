@@ -31,6 +31,21 @@ class Friends(models.Model):
     user_id = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name='user_linked')
     friend_id = models.ForeignKey(User,on_delete=models.SET_NULL,null=True,blank=True,related_name='friend_linked')
 
+class FriendRequest(models.Model):
+    STATUS_CHOICES = (
+        ('pending', 'Pending'),
+        ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
+    )
+
+    sender = models.ForeignKey(User, on_delete=models.SET_NULL,null=True, related_name='sent_friend_requests')
+    receiver = models.ForeignKey(User, on_delete=models.SET_NULL,null=True, related_name='received_friend_requests')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.sender.username},{self.receiver.username},{self.status}"
+
 class Event(models.Model):
     event_name = models.CharField(max_length = 100,blank=False,null=False)
     organisation = models.CharField(max_length=50,choices=(('Student','Student'),('Entrepreneur','Entrepreneur'),('MSME','MSME'),('Startup','Startup')))

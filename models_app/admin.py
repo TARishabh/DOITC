@@ -1,6 +1,6 @@
 from typing import Any
 from django.contrib import admin
-from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium
+from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest
 from django.http import HttpResponse
 import csv
 import pyrebase
@@ -188,6 +188,10 @@ class AuditoriumAdmin(admin.ModelAdmin):
 
 admin.site.register(Auditorium,AuditoriumAdmin)
 
+class FriendRequestAdmin(admin.ModelAdmin):
+    list_display = ['id','sender','receiver','status']
+
+admin.site.register(FriendRequest,FriendRequestAdmin)
 
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ['id','user','text','auditorium_id',]

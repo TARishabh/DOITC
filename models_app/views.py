@@ -1,10 +1,10 @@
-from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker
+from models_app.models import User,Question,Answer,Poll,PollAnswer,Analytics,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker,FriendRequest
 from rest_framework.decorators import api_view,action
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer
+from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer,FriendRequestSerializer
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
@@ -308,8 +308,7 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
     @action(detail=False,methods=['GET'],name='Get Keynote Speaker')
     def get_keynote_speaker(self, request, *args, **kwargs):
         try:
-            audi_id = self.kwargs['pk']
-            event_id = Auditorium.objects.get(id=int(audi_id)).event_id.id
+            event_id = self.kwargs['pk']
             keynotespeaker = KeynoteSpeaker.objects.filter(event_id=event_id)
             serializer = KeynoteSpeakerSerializer(keynotespeaker,many=True)
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
@@ -318,6 +317,76 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
             print(e)
             actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message="Something Went Wrong")
             return Response(actual_response)
+
+class FriendRequestViewSet(viewsets.ModelViewSet):
+    queryset = FriendRequest.objects.all()
+    serializer_class = FriendRequestSerializer
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    # http_method_names =['']
+
+    def create(self, request, *args, **kwargs):
+        sender = self.request.user.id
+        receiver_id = request.data.get('receiver')
+        try:
+            receiver = User.objects.get(id=receiver_id)
+        except Exception as e:
+            print(e)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,results='Invalid User')
+            return Response(actual_response)
+        if FriendRequest.objects.filter(sender=sender, receiver=receiver_id, status='pending').exists():
+            actual_response = responsegenerator(message='Friend request already sent.', status=status.HTTP_400_BAD_REQUEST)
+            return Response(actual_response)
+        if sender == receiver_id:
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message = 'You cannot send a friend request to yourself.')
+            return Response(actual_response)
+
+        request.data['status'] = 'pending'
+        request.data['sender'] = sender
+        serializer = FriendRequestSerializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data)
+            return Response(actual_response)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,errors=serializer.errors)
+        return Response(actual_response)
+    
+    @action(detail=False,methods=['POST'],name='Accept Friend Request')
+    def accept_friend_request(self, request, *args, **kwargs):
+        instance_id = self.kwargs['pk']
+        try:
+            friend_request = FriendRequest.objects.get(id=instance_id)
+        except Exception as e:
+            print(e)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Invalid Id')
+            return Response(actual_response)
+        
+        if friend_request.receiver.id == self.request.user.id and friend_request.status == 'pending':
+            friend_request.status = 'accepted'
+            friend_request.save()
+            friend_creation = Friends.objects.create(user_id=friend_request.sender.id,friend_id=friend_request.receiver.id)
+            actual_response = responsegenerator(message='Friend request accepted.', status=status.HTTP_200_OK)
+            return Response(actual_response)
+        actual_response = responsegenerator(message='Invalid request or friend request already accepted.', status=status.HTTP_400_BAD_REQUEST)
+        return Response(actual_response)
+
+    @action(detail=False,methods=['POST'],name='Reject Friend Request')
+    def accept_friend_request(self, request, *args, **kwargs):
+        instance_id = self.kwargs['pk']
+        try:
+            friend_request = FriendRequest.objects.get(id=instance_id)
+        except Exception as e:
+            print(e)
+            actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Invalid Id')
+            return Response(actual_response)
+        if friend_request.receiver.id == self.request.user.id and friend_request.status == 'pending':
+            friend_request.status = 'rejected'
+            friend_request.save()
+            actual_response = responsegenerator(message='Friend request rejected.', status=status.HTTP_200_OK)
+            return Response(actual_response)
+        actual_response = responsegenerator(status=status.HTTP_400_BAD_REQUEST,message='Invalid request or friend request already accepted/rejected.')
+        return Response(actual_response)
+
 
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()

@@ -1,4 +1,4 @@
-from models_app.models import User,Question,Answer,Poll,PollOptions,PollAnswer,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker
+from models_app.models import User,Question,Answer,Poll,PollOptions,PollAnswer,Event,EventUserBridge,Friends,Auditorium,KeynoteSpeaker,FriendRequest
 from rest_framework import serializers
 from DOITC.settings import password
 import re
@@ -67,6 +67,10 @@ class AuditoriumSerializer(serializers.ModelSerializer):
         model = Auditorium
         fields = ['id','event_id','image','video_type','video_url']
 
+class FriendRequestSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FriendRequest
+        fields = ['id', 'sender', 'receiver', 'status', 'created_at']
 
 class FriendsSerializer(serializers.ModelSerializer):
     friend = FriendProfileSerializer(source='friend_id')

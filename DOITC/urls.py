@@ -26,7 +26,8 @@ from models_app.views import (
     listpolls,
     listquestions,
     submitpoll,
-    update_user_details
+    update_user_details,
+    FriendRequestViewSet,
 )
 from django.shortcuts import redirect
 from rest_framework_simplejwt.views import (
@@ -57,6 +58,8 @@ urlpatterns = [
     path('api/auditorium/enter_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'enter_auditorium'}),name='enter auditorium'),
     path('api/auditorium/get_people_in_auditorium/<int:pk>/',AuditoriumViewSet.as_view({'get':'get_people_in_auditorium'}),name='get-people'),
     path('api/auditorium/get_keynote_speaker/<int:pk>/',AuditoriumViewSet.as_view({'get':'get_keynote_speaker'}),name='get-keynote-speaker'),
+    path('api/friend_request/accept_friend_request/<int:pk>/',FriendRequestViewSet.as_view({'post':'accept_friend_request'}),name='accept-request'),
+    path('api/friend_request/reject/<int:pk>/',FriendsViewSet.as_view({'post':'create'})),
     path('ask_questions/', QuestionViewSet.as_view({'post':'create'})),
     path('list_polls/',listpolls),
     path('list_questions/',listquestions),

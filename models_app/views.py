@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 import pdb
-from rest_framework.decorators import permission_classes,authentication_classes
+from rest_framework.decorators import permission_classes,authentication_classes,throttle_classes
 import pyrebase
 # from DOITC.settings import password
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
@@ -19,6 +19,9 @@ from django.views.decorators.csrf import csrf_exempt
 from django.db.models import BooleanField, Case, When, Value,IntegerField
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework.throttling import UserRateThrottle
+import json
+
 
 
 
@@ -77,6 +80,7 @@ def normalize_email(email):
     return email
 
 class LoginUser(APIView):
+    throttle_classes = [UserRateThrottle]
     @csrf_exempt
     def post(self,request):
         data = request.data
@@ -107,6 +111,7 @@ class LoginUser(APIView):
 class RegisterUser(viewsets.ModelViewSet):
     queryset = User.objects.all()
     serializer_class = RegistrationSerializer
+    throttle_classes = [UserRateThrottle]
 
     @csrf_exempt
     def create(self, request, *args, **kwargs):
@@ -116,7 +121,12 @@ class RegisterUser(viewsets.ModelViewSet):
             test = serializer.save()
             user = User.objects.get(id=int(test.id))
             location = data.get('location')
-            user.location = location
+            saving_location = {}
+            location = location.split(',')
+            saving_location['latitude'] = location[0]
+            saving_location['longitude'] = location[1]
+            saving_location = json.dumps(saving_location)
+            user.location = saving_location
             user.save()
             response = get_tokens_for_user(user)
             actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
@@ -132,6 +142,7 @@ class EventViewSet(viewsets.ModelViewSet):
     http_method_names = ['get','post']
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UserRateThrottle]
     
     def get_queryset(self):
         user_id = self.request.user.id
@@ -187,6 +198,7 @@ class FriendsViewSet(viewsets.ModelViewSet):
     serializer_class = FriendsSerializer
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UserRateThrottle]
     
     def list(self, request, *args, **kwargs):
         user_id = self.request.user.id
@@ -228,6 +240,7 @@ class FriendsViewSet(viewsets.ModelViewSet):
 @api_view(['POST','PUT','GET','PATCH'])
 @authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
+@throttle_classes([UserRateThrottle])
 def update_user_details(request):
     user = request.user
     user_id = request.query_params.get('user_id')
@@ -257,6 +270,8 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
     http_method_names = ['get']
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
+    throttle_classes = [UserRateThrottle]
+    
 
 # vo audi jo us event id ke aur, user bhi us event ke andar registered hona chaiye
     def get_queryset(self):
@@ -326,7 +341,7 @@ class FriendRequestViewSet(viewsets.ModelViewSet):
     serializer_class = FriendRequestSerializer
     authentication_classes = [JWTAuthentication]
     permission_classes = [IsAuthenticated]
-    # http_method_names =['']
+    throttle_classes = [UserRateThrottle]
 
     def create(self, request, *args, **kwargs):
         sender = self.request.user.id
@@ -394,8 +409,9 @@ class FriendRequestViewSet(viewsets.ModelViewSet):
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-    # authentication_classes = [JWTAuthentication]
-    # permission_classes = [IsAuthenticated]
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [UserRateThrottle]
     
     @csrf_exempt
     def create(self, request, *args, **kwargs):
@@ -429,6 +445,7 @@ class QuestionViewSet(viewsets.ModelViewSet):
 @api_view(['POST'])
 @authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
+@throttle_classes([UserRateThrottle])
 def listpolls(request):
     data = request.data
     poll_id = data.get('poll_id')
@@ -453,6 +470,7 @@ def listpolls(request):
 @api_view(['POST'])
 @authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
+@throttle_classes([UserRateThrottle])
 def listquestions(request):
     data = request.data
     question_id = data.get('question_id')
@@ -478,6 +496,7 @@ def listquestions(request):
 @api_view(['POST'])
 @authentication_classes([JWTAuthentication])
 @permission_classes([IsAuthenticated])
+@throttle_classes([UserRateThrottle])
 def submitpoll(request):
     data = request.data
     serializer = PollAnswerSerializer(data=data)

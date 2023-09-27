@@ -10,7 +10,7 @@ class User(AbstractUser):
     contact_number = models.CharField(max_length=12,null=True,blank=True)
     email = models.EmailField(unique=True,null=False,blank=False)
     organisation = models.CharField(null=False,blank=False)
-    location = models.CharField(max_length=125, null=False, blank=False)
+    location = models.JSONField(max_length=125, null=True, blank=True)
     industry = models.CharField(max_length=30,null=True,blank=True)
     created_by =  models.ForeignKey('self', on_delete=models.CASCADE, related_name="user_deleted_by",null=True, blank=True)
     created_time = models.DateTimeField(auto_now_add=True)

@@ -188,11 +188,11 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ]
 }
-# INTERNAL_IPS = [
-#     # ...
-#     "127.0.0.1",
-#     # ...
-# ]
+REST_FRAMEWORK = {
+    'DEFAULT_THROTTLE_RATES': {
+        'ip': '50/minute',  # 50 requests per minute per IP
+    },
+}
 
 # TODO ADD POSTGRESQL 
 

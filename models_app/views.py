@@ -121,13 +121,14 @@ class RegisterUser(viewsets.ModelViewSet):
             test = serializer.save()
             user = User.objects.get(id=int(test.id))
             location = data.get('location')
-            saving_location = {}
-            location = location.split(',')
-            saving_location['latitude'] = location[0]
-            saving_location['longitude'] = location[1]
-            saving_location = json.dumps(saving_location)
-            user.location = saving_location
-            user.save()
+            if location is not None:
+                saving_location = {}
+                location = location.split(',')
+                saving_location['latitude'] = location[0]
+                saving_location['longitude'] = location[1]
+                saving_location = json.dumps(saving_location)
+                user.location = saving_location
+                user.save()
             response = get_tokens_for_user(user)
             actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
             actual_response['tokens'] = response

@@ -14,7 +14,7 @@ class User(AbstractUser):
     industry = models.CharField(max_length=30,null=True,blank=True)
     created_by =  models.ForeignKey('self', on_delete=models.CASCADE, related_name="user_deleted_by",null=True, blank=True)
     created_time = models.DateTimeField(auto_now_add=True)
-    deleted_by = models.ForeignKey('self', on_delete=models.CASCADE,null=True,blank=False)
+    deleted_by = models.ForeignKey('self', on_delete=models.CASCADE,null=True,blank=True)
     is_deleted = models.BooleanField(default=False ,null=True, blank=True)
     deleted_on = models.DateTimeField(null=True, blank=True)
 

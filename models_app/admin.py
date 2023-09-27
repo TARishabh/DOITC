@@ -1,7 +1,7 @@
 from typing import Any
 from django.contrib import admin
 from django.http.request import HttpRequest
-from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest
+from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest,QuestionAnswerForm
 from django.http import HttpResponse
 import csv
 import pyrebase
@@ -206,10 +206,12 @@ admin.site.register(FriendRequest,FriendRequestAdmin)
 class AnswerAdminTabular(admin.TabularInline):
     model = Answer
     max_num = 1
+    parent_model = Question
+    form = QuestionAnswerForm
         
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ['id','user','text','auditorium_id',]
-    list_filter = ['user','text','auditorium_id']
+    list_filter = ['is_answered','text','auditorium_id']
     search_fields = ['id','text','auditorium_id']
     actions = [download_question_data]
     form = QuestionForm

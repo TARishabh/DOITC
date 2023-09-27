@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer,FriendRequestSerializer
+from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer,FriendRequestSerializer,PeopleSerializer
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
@@ -315,7 +315,7 @@ class AuditoriumViewSet(viewsets.ModelViewSet):
             event_id = Auditorium.objects.get(id=int(audi_id)).event_id.id
             people_bridge = EventUserBridge.objects.filter(event_id=event_id).values_list('user_id')
             people = User.objects.filter(id__in=people_bridge)
-            serializer = PeopleFriendsSerializer(people,many=True,context={'user_id': user_id})
+            serializer = PeopleSerializer(people,many=True,context={'user_id': user_id})
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
             return Response(actual_response)
         except Exception as e:

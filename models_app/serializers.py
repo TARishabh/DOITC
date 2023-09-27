@@ -60,7 +60,7 @@ class EventSerializer(serializers.ModelSerializer):
 class FriendProfileSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = User
-        fields = ['id','username','name','email','gender','about','designation','location','industry','photo',]
+        fields = ['id','name','email','location','industry','photo']
         
 class AuditoriumSerializer(serializers.ModelSerializer):
     class Meta(object):
@@ -77,6 +77,22 @@ class FriendsSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = Friends
         fields = ['id','user_id','friend_id','friend']
+
+class PeopleDetailsSerializer(serializers.ModelSerializer):
+    class Meta(object):
+        model = User
+        fields = ['id','name','contact_number','email','organisation','industry']
+
+class PeopleSerializer(serializers.ModelSerializer):
+    details = serializers.SerializerMethodField()
+    class Meta(object):
+        model = User
+        fields = ['id','details']
+        
+    def get_details(self,obj):
+        friend_details = User.objects.get(id=obj.id)
+        serializer = PeopleDetailsSerializer(friend_details,many=False)
+        return serializer.data
 
 class PeopleFriendsSerializer(serializers.ModelSerializer):
     # friend = FriendProfileSerializer(source='friend_id')

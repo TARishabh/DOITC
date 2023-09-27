@@ -115,6 +115,9 @@ class RegisterUser(viewsets.ModelViewSet):
         if serializer.is_valid():
             test = serializer.save()
             user = User.objects.get(id=int(test.id))
+            location = data.get('location')
+            user.location = location
+            user.save()
             response = get_tokens_for_user(user)
             actual_response = responsegenerator(status=status.HTTP_201_CREATED,results=serializer.data,message="User Registered Successfully")
             actual_response['tokens'] = response
@@ -371,7 +374,7 @@ class FriendRequestViewSet(viewsets.ModelViewSet):
         return Response(actual_response)
 
     @action(detail=False,methods=['POST'],name='Reject Friend Request')
-    def accept_friend_request(self, request, *args, **kwargs):
+    def reject_friend_request(self, request, *args, **kwargs):
         instance_id = self.kwargs['pk']
         try:
             friend_request = FriendRequest.objects.get(id=instance_id)
@@ -391,8 +394,8 @@ class FriendRequestViewSet(viewsets.ModelViewSet):
 class QuestionViewSet(viewsets.ModelViewSet):
     queryset = Question.objects.all()
     serializer_class = QuestionSerializer
-    authentication_classes = [JWTAuthentication]
-    permission_classes = [IsAuthenticated]
+    # authentication_classes = [JWTAuthentication]
+    # permission_classes = [IsAuthenticated]
     
     @csrf_exempt
     def create(self, request, *args, **kwargs):

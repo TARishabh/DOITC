@@ -13,14 +13,14 @@ class LoginSerializer(serializers.ModelSerializer):
         fields = ['id','email']
 
 class RegistrationSerializer(serializers.ModelSerializer):
-    username = serializers.CharField(required=True, validators=[UniqueValidator(queryset=User.objects.all())])
+    # username = serializers.CharField(required=True, validators=[UniqueValidator(queryset=User.objects.all())])
     email = serializers.EmailField(required=True, validators=[UniqueValidator(queryset=User.objects.all())])
     password = serializers.CharField(write_only=True, required=True, validators=[validate_password])
     password2 = serializers.CharField(write_only=True, required=True)
     
     class Meta(object):
         model = User
-        fields = ['id','username','name','email','gender','about','designation','location','industry','photo','created_by','password','password2']
+        fields = ['id','name','contact_number','email','organisation','industry','password','password2']
 
     def validate(self, attrs):
         if attrs['password'] != attrs['password2']:

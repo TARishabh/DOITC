@@ -7,13 +7,11 @@ from django import forms
 
 class User(AbstractUser):
     name = models.CharField(max_length=50,null=False,blank=False)
-    email = models.EmailField(unique=True)
-    gender = models.CharField(max_length=20,choices=(('Male','Male'),('Female','Female'),('Other','Other'),('Prefer Not to Say','Prefer Not to Say')))
-    about = models.TextField(blank=True,null=True)
-    designation = models.CharField(max_length=200, null=True, blank=True)
-    location = models.CharField(max_length=125, null=True, blank=False)
-    industry = models.CharField(max_length=30,null=True,blank=False)
-    photo = models.ImageField(null=True,blank=True)
+    contact_number = models.CharField(max_length=12,null=True,blank=True)
+    email = models.EmailField(unique=True,null=False,blank=False)
+    organisation = models.CharField(null=False,blank=False)
+    location = models.CharField(max_length=125, null=False, blank=False)
+    industry = models.CharField(max_length=30,null=True,blank=True)
     created_by =  models.ForeignKey('self', on_delete=models.CASCADE, related_name="user_deleted_by",null=True, blank=True)
     created_time = models.DateTimeField(auto_now_add=True)
     deleted_by = models.ForeignKey('self', on_delete=models.CASCADE,null=True,blank=False)
@@ -90,6 +88,7 @@ class Question(models.Model):
     text = models.TextField()
     auditorium_id = models.ForeignKey(Auditorium,on_delete=models.SET_NULL,null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_answered = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return f'{self.text}'

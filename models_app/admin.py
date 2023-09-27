@@ -1,5 +1,6 @@
 from typing import Any
 from django.contrib import admin
+from django.http.request import HttpRequest
 from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest
 from django.http import HttpResponse
 import csv
@@ -185,6 +186,15 @@ admin.site.register(EventUserBridge,EventUserBridgeAdmin)
 
 class AuditoriumAdmin(admin.ModelAdmin):
     list_display = ['id','event_id',]
+    fieldsets = (
+        (None, {
+            'fields': ()
+        }),
+        ('Advanced options', {
+            'classes': ('collapse',),
+            'fields': ('event_id',),
+        }),
+    )
 
 admin.site.register(Auditorium,AuditoriumAdmin)
 
@@ -193,12 +203,17 @@ class FriendRequestAdmin(admin.ModelAdmin):
 
 admin.site.register(FriendRequest,FriendRequestAdmin)
 
+class AnswerAdminTabular(admin.TabularInline):
+    model = Answer
+    max_num = 1
+        
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ['id','user','text','auditorium_id',]
     list_filter = ['user','text','auditorium_id']
     search_fields = ['id','text','auditorium_id']
     actions = [download_question_data]
     form = QuestionForm
+    inlines = [AnswerAdminTabular]
 
     def returning_save_model(self, request, obj, form, change):
         # this returns the saved obj id, needed for fireabase, not using super().save_model() method of django.
@@ -221,14 +236,18 @@ class QuestionAdmin(admin.ModelAdmin):
             'user': question_with_related_objects.user.id,
             'email':question_with_related_objects.user.email,
             'text': question_with_related_objects.text,
-            'auditorium':question_with_related_objects.auditorium,
+            'auditorium':question_with_related_objects.auditorium_id.id,
         }
 
         test = database.child('question').child(str(obj.id)).set(data)
         return created_obj
     
+    # def 
 
 admin.site.register(Question,QuestionAdmin)
+
+
+
 
 class AnswerAdmin(admin.ModelAdmin):
     list_display = ['id','user','question','text']

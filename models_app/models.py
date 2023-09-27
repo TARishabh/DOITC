@@ -62,10 +62,10 @@ class Event(models.Model):
 
 class KeynoteSpeaker(models.Model):
     name = models.CharField(max_length = 100,blank=False,null=False) 
-    photo = models.ImageField()
-    doc = models.CharField(max_length=50)
+    photo = models.ImageField(null=True,blank=True)
+    doc = models.CharField(max_length=50, null=True,blank=True)
     event_id = models.ForeignKey(Event,on_delete=models.SET_NULL,null=True)
-    time = models.TimeField()
+    time = models.TimeField(null=True,blank=True)
     
     def __str__(self) -> str:
         return f'{self.id},{self.name}'

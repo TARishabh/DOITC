@@ -1,7 +1,7 @@
 from typing import Any
 from django.contrib import admin
 from django.http.request import HttpRequest
-from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest,QuestionAnswerForm
+from models_app.models import User,Friends,Auditorium,Question,Answer,Poll,PollOptions,PollAnswer,PollOptionsForm,Analytics,Event,EventUserBridge,KeynoteSpeaker,Auditorium,FriendRequest
 from django.http import HttpResponse
 import csv
 import pyrebase
@@ -12,7 +12,7 @@ from django.forms.models import inlineformset_factory
 from DOITC.settings import apiKey,authDomain,projectId,storageBucket,messagingSenderId,appId,measurementId,databaseURL
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from models_app.forms import PollForm,AnswerForm,QuestionForm,PollAnswerForm
+from models_app.forms import PollForm,AnswerForm,QuestionForm,PollAnswerForm,QuestionAnswerForm
 
 
 # Register your models here.
@@ -207,7 +207,7 @@ class AnswerAdminTabular(admin.TabularInline):
     model = Answer
     max_num = 1
     parent_model = Question
-    form = QuestionAnswerForm
+    # form = QuestionAnswerForm
         
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ['id','user','text','auditorium_id',]
@@ -216,6 +216,12 @@ class QuestionAdmin(admin.ModelAdmin):
     actions = [download_question_data]
     form = QuestionForm
     inlines = [AnswerAdminTabular]
+    
+    def get_formset(self, request, obj=None, **kwargs):
+        # Pass the currently logged-in user to the formset
+        formset = super().get_formset(request, obj, **kwargs)
+        formset.form.current_user = request.user
+        return formset
 
     def returning_save_model(self, request, obj, form, change):
         # this returns the saved obj id, needed for fireabase, not using super().save_model() method of django.
@@ -230,7 +236,7 @@ class QuestionAdmin(admin.ModelAdmin):
     
     def save_model(self, request: Any, obj: Any, form: Any, change: Any) -> None:
         created_obj = self.returning_save_model(request, obj, form, change)
-
+        self.created_question_id = created_obj.id
         question_with_related_objects = Question.objects.get(id=obj.id)
 
         data = {
@@ -244,7 +250,21 @@ class QuestionAdmin(admin.ModelAdmin):
         test = database.child('question').child(str(obj.id)).set(data)
         return created_obj
     
-    # def 
+    def save_related(self, request: Any, form: Any, formsets: Any, change: Any) -> None:
+        super().save_related(request, form, formsets, change)
+
+        if change and hasattr(self, 'created_question_id'):
+            answer = Answer.objects.get(question=self.created_question_id)
+            data = {
+                'id': answer.id,
+                'user_id':answer.user.id,
+                'question_id':answer.question.id,
+                'question': answer.question.text,
+                'text': answer.text,
+            }
+            test = database.child('answers').child(str(answer.id)).set(data)
+        # return super().save_related(request, form, formsets, change)
+
 
 admin.site.register(Question,QuestionAdmin)
 
@@ -398,6 +418,8 @@ class AnalyticsAdmin(admin.ModelAdmin):
     list_filter = ['id','user','api','date','time']
     search_fields = ['id','user','api','date','time']
     actions = [download_analytics_data]
+    
+
 
 admin.site.register(Analytics,AnalyticsAdmin)
 

@@ -128,10 +128,7 @@ class PollOptionsForm(ModelForm):
         model = PollOptions
         fields = ['options_text']
         
-class QuestionAnswerForm(ModelForm):
-    class Meta:
-        model = Answer
-        fields = ['text']
+
 
 class Analytics(models.Model):
     user = models.CharField(max_length=100)

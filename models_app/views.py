@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
-from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer,FriendRequestSerializer,PeopleSerializer
+from models_app.serializers import AuditoriumSerializer,KeynoteSpeakerSerializer,FriendProfileSerializer,LoginSerializer,RegistrationSerializer,QuestionSerializer,PollSerializer,PollAnswerSerializer,EventSerializer,FriendsSerializer,PeopleFriendsSerializer,FriendRequestSerializer,PeopleSerializer,OwnProfileSerializer
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.views import APIView
@@ -249,7 +249,12 @@ def update_user_details(request):
         actual_response = responsegenerator(status=status.HTTP_403_FORBIDDEN,message='Something Went Wrong')
         return Response(actual_response)
     try:
-        serializer = FriendProfileSerializer(user,data=request.data,partial=True)
+        if request.method == 'GET':
+            fetch_user = User.objects.get(id=user_id)
+            serializer = OwnProfileSerializer(fetch_user,many=False)
+            actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)
+            return Response(actual_response)
+        serializer = OwnProfileSerializer(user,data=request.data,partial=True)
         if serializer.is_valid():
             serializer.save()
             actual_response = responsegenerator(status=status.HTTP_200_OK,results=serializer.data)

@@ -60,7 +60,7 @@ class EventSerializer(serializers.ModelSerializer):
 class FriendProfileSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = User
-        fields = ['id','name','email','location','industry','photo']
+        fields = ['id','name','email','location','industry',]
         
 class AuditoriumSerializer(serializers.ModelSerializer):
     class Meta(object):
@@ -145,4 +145,7 @@ class PollAnswerSerializer(serializers.ModelSerializer):
         model = PollAnswer
         fields = ['id','user','poll','poll_options']
 
-        
+class OwnProfileSerializer(serializers.ModelSerializer):
+    class Meta(object):
+        model = User
+        fields = ['id','name','contact_number','email','organisation','industry']

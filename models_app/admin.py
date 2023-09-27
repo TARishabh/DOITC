@@ -186,15 +186,15 @@ admin.site.register(EventUserBridge,EventUserBridgeAdmin)
 
 class AuditoriumAdmin(admin.ModelAdmin):
     list_display = ['id','event_id',]
-    fieldsets = (
-        (None, {
-            'fields': ()
-        }),
-        ('Advanced options', {
-            'classes': ('collapse',),
-            'fields': ('event_id',),
-        }),
-    )
+    # fieldsets = (
+    #     (None, {
+    #         'fields': ()
+    #     }),
+    #     ('Advanced options', {
+    #         'classes': ('collapse',),
+    #         'fields': ('event_id',),
+    #     }),
+    # )
 
 admin.site.register(Auditorium,AuditoriumAdmin)
 

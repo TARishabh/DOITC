@@ -18,7 +18,6 @@ class User(AbstractUser):
     is_deleted = models.BooleanField(default=False ,null=True, blank=True)
     deleted_on = models.DateTimeField(null=True, blank=True)
 
-    USERNAME_FIELD = 'username'
     REQUIRED_FIELDS = ['email']
     objects = UserManager()
 
@@ -108,6 +107,7 @@ class Poll(models.Model):
 
     def __str__(self) -> str:
         return f'{self.question}'
+
 
 class PollOptions(models.Model):
     poll = models.ForeignKey(Poll,on_delete=models.CASCADE)

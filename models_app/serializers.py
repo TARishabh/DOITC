@@ -118,7 +118,7 @@ class PeopleFriendsSerializer(serializers.ModelSerializer):
         serializer = FriendProfileSerializer(friend_details,many=False)
         return serializer.data
 
-        
+
 class KeynoteSpeakerSerializer(serializers.ModelSerializer):
     class Meta(object):
         model = KeynoteSpeaker

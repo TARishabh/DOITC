@@ -336,14 +336,14 @@ class PollAdmin(admin.ModelAdmin):
             options_list = []
             poll_options = PollOptions.objects.filter(poll=obj)
             actual_path = f'polls/{obj.id}/'
-            test = database.child(actual_path).get().val()
-            options_list = [{"id": option.id, "text": option.options_text, "count": PollAnswer.objects.filter(poll_options=option).count()} for option in poll_options]
+            # test = database.child(actual_path).get().val()
+            # options_list = [{"id": option.id, "text": option.options_text, "count": PollAnswer.objects.filter(poll_options=option).count()} for option in poll_options]
             # for option in poll_options:
             #     option_count = PollAnswer.objects.filter(poll_options=option).count()
             #     test = {"id":option.id,"text":option.options_text,"count":option_count}
             #     options_list.append(test)
-            options_update = database.child(actual_path).update({"options":options_list})
-            status_update = database.child(actual_path).update({"status":'Inactive'})
+            # options_update = database.child(actual_path).update({"options":options_list})
+            # status_update = database.child(actual_path).update({"status":'Inactive'})
 
         return created_obj
     
@@ -359,20 +359,20 @@ class PollAdmin(admin.ModelAdmin):
             if change and 'status' in form.changed_data:
                 return 
             # poll_options_related = PollOptions.objects.select_related('poll').filter(poll=self.created_poll_id)
-            options_list = []
-            poll_options = PollOptions.objects.filter(poll=self.created_poll_id)
-            options_list = [{"id": option.id, "text": option.options_text} for option in poll_options]
-            users_related = Poll.objects.select_related('user').get(id=self.created_poll_id)
+            # options_list = []
+            # poll_options = PollOptions.objects.filter(poll=self.created_poll_id)
+            # options_list = [{"id": option.id, "text": option.options_text} for option in poll_options]
+            # users_related = Poll.objects.select_related('user').get(id=self.created_poll_id)
 
-            data = {
-                'id': self.created_poll_id,
-                'user': users_related.user.email,
-                'question': users_related.question,
-                'status': users_related.status,
-                'auditorium': users_related.auditorium_id.id,
-                'options':options_list
-            }
-            test = database.child('polls').child(str(self.created_poll_id)).set(data)
+            # data = {
+            #     'id': self.created_poll_id,
+            #     'user': users_related.user.email,
+            #     'question': users_related.question,
+            #     'status': users_related.status,
+            #     'auditorium': users_related.auditorium_id.id,
+            #     'options':options_list
+            # }
+            # test = database.child('polls').child(str(self.created_poll_id)).set(data)
 
 
 admin.site.register(Poll,PollAdmin)
@@ -472,3 +472,7 @@ admin.site.register(Analytics,AnalyticsAdmin)
             # }
 
             # print(data)
+
+
+# Invoke-RestMethod -Uri "https://your-firebase-project.firebaseio.com/.json" -Method Delete
+# Invoke-RestMethod -Uri "https://doitcproject-default-rtdb.firebaseio.com/.json" -Method Delete
